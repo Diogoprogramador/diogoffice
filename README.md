@@ -10,6 +10,7 @@ Textos, planilhas e apresentações — sem pagar, sem instalar, sem cadastro.
 É só abrir e usar. Feito para todo mundo compartilhar, usar, aprender e melhorar.
 
 🌐 **Usar online (GitHub Pages):** https://Diogoprogramador.github.io/diogoffice/
+🌐 **Em árabe (العربية):** https://Diogoprogramador.github.io/diogoffice/?lang=ar
 
 ## ✨ O que tem dentro
 
@@ -52,6 +53,22 @@ python3 -m http.server 8000
 
 Não precisa instalar nada: é um único `index.html` com HTML, CSS e JavaScript puro.
 
+## 🌍 Idiomas — Português ⇄ العربية
+
+O padrão é **Português (Brasil)**. No topo da tela inicial e de cada editor
+(Writer, Calc e Impress) há um seletor **🇧🇷 Português / العربية**:
+
+- A interface inteira traduz (menus, ferramentas, ajuda, mensagens) e sua
+  escolha fica **salva no navegador** para a próxima visita.
+- Em árabe, o layout vira **RTL** (da direita para a esquerda), como o idioma pede.
+- Link direto em árabe: adicione `?lang=ar` ao endereço
+  (ex.: `https://Diogoprogramador.github.io/diogoffice/?lang=ar`).
+- Documentos novos já nascem no idioma escolhido. Os seus arquivos salvos
+  continuam como você escreveu.
+- No Calc, a grade continua da esquerda para a direita (colunas A, B, C…,
+  igual às planilhas árabes), e as fórmulas também aceitam nomes em árabe:
+  `=مجموع(B2:B4)` · `=متوسط(...)` · `=أكبر(...)` · `=أصغر(...)`
+
 ## ⌨️ Atalhos
 
 | Atalho | Ação |
@@ -79,6 +96,8 @@ Writer `.html`/`.txt`, Calc `.csv`, Impress `.json`, e PDF pela impressão.
 =MÁX(B2:B4)       → maior valor
 =MÍN(B2:B4)       → menor valor
 =B2/$B$5          → porcentagem do total (formatar com o botão %)
+=مجموع(B2:B4)      → o mesmo que SOMA, em árabe
+=متوسط(B2:B4)     → o mesmo que MÉDIA, em árabe
 ```
 
 ## 🗂️ Estrutura do projeto

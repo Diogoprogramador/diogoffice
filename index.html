@@ -155,6 +155,15 @@
   .modal p,.modal li{line-height:1.65;font-size:14px;color:#374151}
   .modal ul{margin-left:20px;margin-bottom:12px}
   .modal code{background:#f3f4f6;padding:2px 7px;border-radius:6px;font-weight:700}
+  /* Idioma / RTL (العربية) */
+  .lang-select{border:1px solid rgba(255,255,255,.45);background:rgba(255,255,255,.16);color:#fff;border-radius:8px;padding:7px 8px;font-size:13px;font-weight:700;cursor:pointer}
+  .lang-select option{color:#111827}
+  [dir="rtl"] .dropdown{left:auto;right:0}
+  [dir="rtl"] .recent-del{right:auto;left:10px}
+  [dir="rtl"] .recent-item h4{margin:10px 0 4px 24px}
+  [dir="rtl"] #writerPage,[dir="rtl"] #slideTitleInput,[dir="rtl"] #slideContentInput,[dir="rtl"] #presentSlide,[dir="rtl"] .modal{text-align:start}
+  [dir="rtl"] .slide-thumb{text-align:right}
+  [dir="rtl"] .module-card,[dir="rtl"] .recent-item,[dir="rtl"] .dropdown button{text-align:right}
   #printArea{display:none}
   @media print{
     body>*{display:none!important}
@@ -179,7 +188,8 @@
           <p>Sua suíte de escritório — textos, planilhas e apresentações, grátis e no navegador.</p>
         </div>
       </div>
-      <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+        <select class="lang-select" onchange="setLang(this.value)" title="Idioma / اللغة"><option value="pt">🇧🇷 Português</option><option value="ar">العربية</option></select>
         <button class="btn light" onclick="document.getElementById('fileOpen').click()">📂 Abrir arquivo</button>
         <button class="btn light" onclick="showHelp()">❓ Ajuda</button>
       </div>
@@ -226,6 +236,7 @@
     <div class="doc-icon">W</div>
     <span class="app-name">Writer</span>
     <input id="writerTitle" class="doc-title" value="Documento sem título" oninput="markUnsaved('writer')">
+    <select class="lang-select" onchange="setLang(this.value)" title="Idioma / اللغة"><option value="pt">🇧🇷 Português</option><option value="ar">العربية</option></select>
     <span class="saved" id="writerSaved">● não salvo</span>
   </div>
   <nav class="menubar">
@@ -301,7 +312,7 @@
   </div>
   <div class="writer-workspace">
     <div class="ruler"><span>0</span><span>5 cm</span><span>10 cm</span><span>15 cm</span><span>20 cm</span></div>
-    <div id="writerPage" contenteditable="true" spellcheck="true"></div>
+    <div id="writerPage" contenteditable="true" spellcheck="true" dir="auto"></div>
   </div>
   <div class="statusbar">
     <span><b id="wordCount">0</b> palavras</span><span><b id="charCount">0</b> caracteres</span>
@@ -317,6 +328,7 @@
     <div class="doc-icon">▦</div>
     <span class="app-name">Calc</span>
     <input id="calcTitle" class="doc-title" value="Planilha sem título" oninput="markUnsaved('calc')">
+    <select class="lang-select" onchange="setLang(this.value)" title="Idioma / اللغة"><option value="pt">🇧🇷 Português</option><option value="ar">العربية</option></select>
     <span class="saved" id="calcSaved">● não salvo</span>
   </div>
   <nav class="menubar">
@@ -365,11 +377,11 @@
     <button class="tbtn wide" onclick="drawChart()">📊 Gráfico</button>
     <button class="tbtn wide" onclick="exportCalcCSV()">⬇ CSV</button>
   </div>
-  <div class="formula-bar">
+  <div class="formula-bar" dir="ltr">
     <span class="ref" id="cellRefLabel">A1</span><span class="fx">fx</span>
     <input id="fxInput" placeholder="Clique numa célula e digite — ou escreva aqui e aperte Enter. Ex.: =SOMA(B2:B4) · =B2/$B$5">
   </div>
-  <div class="calc-workspace">
+  <div class="calc-workspace" dir="ltr">
     <div style="overflow:auto"><table class="calc-table" id="calcTable"></table></div>
     <div id="chartBox" class="chart-box" style="display:none"></div>
     <p style="color:var(--muted);font-size:13px;margin-top:14px;line-height:1.6;max-width:760px">
@@ -386,6 +398,7 @@
     <div class="doc-icon">▶</div>
     <span class="app-name">Impress</span>
     <input id="impressTitle" class="doc-title" value="Apresentação sem título" oninput="markUnsaved('impress')">
+    <select class="lang-select" onchange="setLang(this.value)" title="Idioma / اللغة"><option value="pt">🇧🇷 Português</option><option value="ar">العربية</option></select>
     <span class="saved" id="impressSaved">● não salvo</span>
   </div>
   <nav class="menubar">
@@ -429,9 +442,9 @@
   <div class="impress-workspace">
     <div class="slides-panel" id="slidesPanel"></div>
     <div class="impress-main">
-      <div id="mainSlide">
+      <div id="mainSlide" dir="auto">
         <input id="slideTitleInput" placeholder="Título do slide" oninput="updateCurrentSlide()">
-        <div id="slideContentInput" contenteditable="true" oninput="updateCurrentSlide()"></div>
+        <div id="slideContentInput" contenteditable="true" dir="auto" oninput="updateCurrentSlide()"></div>
       </div>
       <div class="slide-nav">
         <button class="btn" onclick="prevSlide()">◀ Anterior</button>
@@ -445,7 +458,7 @@
 
 <!-- Apresentação em tela cheia -->
 <div class="present-overlay" id="presentOverlay">
-  <div id="presentSlide"></div>
+  <div id="presentSlide" dir="auto"></div>
   <div class="present-controls">
     <button class="btn light" onclick="presentPrev()">◀ Anterior</button>
     <span id="presentCounter">1 / 1</span>
@@ -481,20 +494,204 @@
 /* ================= Utilidades ================= */
 var STORE_KEY = 'diogoffice:v1:docs';
 var currentModule = 'start';
+
+/* ================= Idioma: Português ⇄ العربية =================
+   O padrão continua Português. A escolha é salva no navegador
+   (localStorage) e também pode vir da URL: ?lang=ar ou ?lang=pt */
+var LANG_KEY = 'diogoffice:lang';
+var currentLang = 'pt';
+try {
+  var _urlLang = new URLSearchParams(window.location.search).get('lang');
+  var _savedLang = localStorage.getItem(LANG_KEY);
+  currentLang = (_urlLang === 'ar' || _urlLang === 'pt') ? _urlLang : ((_savedLang === 'ar' || _savedLang === 'pt') ? _savedLang : 'pt');
+} catch (e) {}
+var AR = {
+  'DiogOffice — Suíte de Escritório': 'DiogOffice — جناح مكتبي',
+  'Sua suíte de escritório — textos, planilhas e apresentações, grátis e no navegador.': 'جناحك المكتبي — نصوص وجداول بيانات وعروض تقديمية، مجانًا وفي المتصفح.',
+  'Abrir arquivo': 'فتح ملف', 'Ajuda': 'مساعدة',
+  'Criar novo documento': 'إنشاء مستند جديد',
+  '— escolha o tipo, igualzinho ao LibreOffice': '— اختر النوع، تمامًا مثل LibreOffice',
+  'Editor de textos: cartas, trabalhos, currículos e documentos formatados com títulos, tabelas e imagens.': 'محرر نصوص: رسائل وأعمال وسير ذاتية ومستندات منسّقة مع عناوين وجداول وصور.',
+  '.html · .txt · imprimir / PDF': '.html · .txt · طباعة / PDF',
+  'Planilhas com fórmulas em português: =SOMA(), =MÉDIA(), =MÁX(), porcentagens e gráficos de barras.': 'جداول بيانات بصيغ حسابية: المجموع والمتوسط والأكبر والأصغر، ونسب مئوية ومخططات أعمدة.',
+  'Apresentações de slides com título, conteúdo, cores de fundo e modo de apresentar em tela cheia.': 'عروض تقديمية بشرائح مع عنوان ومحتوى وألوان خلفية ووضع عرض بملء الشاشة.',
+  'slides · apresentar · imprimir': 'شرائح · عرض · طباعة',
+  'Documentos recentes': 'المستندات الأخيرة',
+  '— salvos no seu navegador (navegador / localStorage)': '— محفوظة في متصفحك (localStorage)',
+  'Nenhum documento ainda.': 'لا توجد مستندات بعد.',
+  'Toque num cartão acima para criar o seu primeiro arquivo do DiogOffice.': 'اضغط على بطاقة في الأعلى لإنشاء أول ملف DiogOffice.',
+  'Editado em': 'تم تحريره في',
+  '— feito para você editar, salvar e exportar. Seus documentos ficam salvos neste navegador; exporte (.txt, .csv, .html) para guardar uma cópia. Para PDF:': '— لإنشاء الملفات وحفظها وتصديرها. تُحفظ مستنداتك في هذا المتصفح؛ صدّرها (.txt، .csv، .html) لحفظ نسخة منها. ولملف PDF:',
+  'Arquivo → Exportar para PDF': 'ملف ← تصدير إلى PDF',
+  '(usa a impressão do navegador).': '(يستخدم طباعة المتصفح).',
+  '← Início': '← البداية',
+  'DiogOffice Writer': 'DiogOffice Writer', 'DiogOffice Calc': 'DiogOffice Calc', 'DiogOffice Impress': 'DiogOffice Impress',
+  'Arquivo': 'ملف', 'Editar': 'تحرير', 'Inserir': 'إدراج', 'Formatar': 'تنسيق', 'Slide': 'شريحة', 'Apresentar': 'عرض تقديمي',
+  'Novo documento': 'مستند جديد', 'Nova planilha': 'جدول بيانات جديد', 'Nova apresentação': 'عرض تقديمي جديد',
+  'Abrir arquivo...': 'فتح ملف...', 'Importar .csv...': 'استيراد .csv...', 'Imagem...': 'صورة...', 'Tabela...': 'جدول...', 'Link...': 'رابط...',
+  'Salvar': 'حفظ', '📄 Novo': '📄 جديد', '💾 Salvar': '💾 حفظ',
+  'Exportar como .html': 'تصدير بصيغة .html', 'Exportar como .txt': 'تصدير بصيغة .txt', 'Exportar como .csv': 'تصدير بصيغة .csv', 'Exportar como .json': 'تصدير بصيغة .json',
+  'Exportar para PDF / Imprimir': 'تصدير إلى PDF / طباعة',
+  'Voltar ao início': 'العودة إلى البداية',
+  'Desfazer': 'تراجع', 'Refazer': 'إعادة', 'Recortar': 'قص', 'Copiar': 'نسخ', 'Colar': 'لصق', 'Selecionar tudo': 'تحديد الكل',
+  'Linha horizontal': 'خط أفقي',
+  'Negrito': 'عريض', 'Itálico': 'مائل', 'Sublinhado': 'تحته خط', 'Limpar formatação': 'مسح التنسيق',
+  'Atalhos de teclado': 'اختصارات لوحة المفاتيح', 'Atalhos e fórmulas': 'اختصارات وصيغ', 'Atalhos': 'اختصارات',
+  'Sobre o Writer': 'حول Writer', 'Sobre o Calc': 'حول Calc',
+  'Novo slide': 'شريحة جديدة', 'Duplicar slide': 'تكرار الشريحة', 'Excluir slide': 'حذف الشريحة',
+  'Iniciar apresentação': 'بدء العرض التقديمي',
+  'Limpar célula selecionada': 'مسح الخلية المحددة', 'Limpar planilha inteira': 'مسح ورقة العمل كلها',
+  'Nova linha no fim': 'صف جديد في النهاية', 'Nova coluna no fim': 'عمود جديد في النهاية',
+  'Soma =SOMA(B2:B4)': 'المجموع =SOMA(B2:B4)', 'Média =MÉDIA(B2:B4)': 'المتوسط =MÉDIA(B2:B4)',
+  'Gráfico de barras (A = rótulo, B = valor)': 'مخطط أعمدة (A = التسمية، B = القيمة)',
+  'Σ SOMA': 'Σ المجموع', 'MÉDIA': 'المتوسط', 'MÁX': 'الأكبر', 'MÍN': 'الأصغر',
+  'Duplicar': 'تكرار', 'Excluir': 'حذف', '＋ Slide': '＋ شريحة', '▶ Apresentar': '▶ عرض', '📊 Gráfico': '📊 مخطط',
+  '+ Linha': '+ صف', '+ Coluna': '+ عمود',
+  'Texto': 'النص', 'Fundo': 'الخلفية', 'Layout': 'التخطيط',
+  'Normal': 'عادي', 'Título 1': 'عنوان 1', 'Título 2': 'عنوان 2', 'Título 3': 'عنوان 3',
+  'Título e conteúdo': 'العنوان والمحتوى', 'Somente título': 'العنوان فقط', 'Em branco': 'فارغ',
+  'palavras': 'كلمات', 'caracteres': 'أحرف', 'Página 1': 'صفحة 1', 'Zoom': 'تكبير',
+  'Célula:': 'الخلية:', 'Valor:': 'القيمة:', 'Slides:': 'الشرائح:',
+  'Dica: aperte': 'نصيحة: اضغط', 'para apresentar, setas ← → trocam o slide e': 'للعرض، الأسهم ← → تغيّر الشريحة و',
+  'encerra.': 'ينهي العرض.',
+  '◀ Anterior': '◀ السابق', 'Próximo ▶': 'التالي ▶', '✕ Encerrar (Esc)': '✕ إنهاء (Esc)', '◀ Anterior (apresentar)': '◀ السابق',
+  'Como usar:': 'طريقة الاستخدام:',
+  'clique numa célula (teclas de seta navegam, Enter edita, Del limpa). Fórmulas aceitam': 'اضغط على خلية (الأسهم للتنقل، Enter للتحرير، Del للمسح). تقبل الصيغ',
+  'e contas como': 'وحسابات مثل',
+  'ou': 'أو',
+  '(use ponto no decimal dentro de funções, vírgula na conta simples como 1,10 funciona).': '(استخدم النقطة للكسور داخل الدوال، والفاصلة في الحساب البسيط مثل 1,10 تعمل أيضًا).',
+  'Clique numa célula e digite — ou escreva aqui e aperte Enter. Ex.: =SOMA(B2:B4) · =B2/$B$5': 'اضغط على خلية واكتب — أو اكتب هنا واضغط Enter. مثال: =SOMA(B2:B4) · =B2/$B$5',
+  'Título do slide': 'عنوان الشريحة',
+  'Idioma / اللغة': 'اللغة / Idioma',
+  'Novo (Ctrl+N)': 'جديد (Ctrl+N)', 'Salvar (Ctrl+S)': 'حفظ (Ctrl+S)', 'Imprimir / PDF (Ctrl+P)': 'طباعة / PDF (Ctrl+P)', 'Imprimir / PDF': 'طباعة / PDF',
+  'Desfazer (Ctrl+Z)': 'تراجع', 'Refazer (Ctrl+Y)': 'إعادة', 'Desfazer': 'تراجع',
+  'Fonte': 'الخط', 'Tamanho': 'الحجم', 'Estilo de parágrafo': 'نمط الفقرة',
+  'Negrito (Ctrl+B)': 'عريض (Ctrl+B)', 'Itálico (Ctrl+I)': 'مائل (Ctrl+I)', 'Sublinhado (Ctrl+U)': 'تحته خط (Ctrl+U)', 'Tachado': 'يتوسطه خط',
+  'Alinhar à esquerda': 'محاذاة لليسار', 'Centralizar': 'توسيط', 'Alinhar à direita': 'محاذاة لليمين', 'Justificar': 'ضبط كامل',
+  'Lista com marcadores': 'قائمة منقطة', 'Lista numerada': 'قائمة مرقمة',
+  'Cor do texto': 'لون النص', 'Cor de fundo do texto selecionado': 'لون خلفية النص المحدد',
+  'Somar intervalo começando na célula selecionada': 'مجموع النطاق بدءًا من الخلية المحددة',
+  'Negrito da célula': 'عريض الخلية', 'Formatar como porcentagem': 'تنسيق كنسبة مئوية', 'Cor de fundo da célula': 'لون خلفية الخلية',
+  'Documento sem título': 'مستند بدون عنوان', 'Planilha sem título': 'جدول بيانات بدون عنوان', 'Apresentação sem título': 'عرض تقديمي بدون عنوان',
+  '✓ salvo': '✓ تم الحفظ', '● não salvo': '● غير محفوظ', '● alterações não salvas': '● تغييرات غير محفوظة',
+  'Writer salvo ✓': 'تم حفظ Writer ✓', 'Calc salvo ✓': 'تم حفظ Calc ✓', 'Impress salvo ✓': 'تم حفظ Impress ✓',
+  'Documento não encontrado.': 'المستند غير موجود.', 'Documento excluído.': 'تم حذف المستند.',
+  'Excluir este documento do DiogOffice?': 'حذف هذا المستند من DiogOffice؟', 'Excluir': 'حذف', 'Sem título': 'بدون عنوان',
+  'Arquivo .txt exportado ✓': 'تم تصدير ملف .txt ✓', 'Arquivo .html exportado ✓': 'تم تصدير ملف .html ✓',
+  'Arquivo .csv exportado ✓': 'تم تصدير ملف .csv ✓', 'Planilha exportada (.json) ✓': 'تم تصدير الجدول (.json) ✓',
+  'CSV importado ✓': 'تم استيراد CSV ✓', 'Apresentação exportada (.json) ✓': 'تم تصدير العرض (.json) ✓',
+  'Planilha limpa.': 'تم مسح الجدول.', 'Limpar todas as células da planilha?': 'مسح كل خلايا ورقة العمل؟',
+  'Planilha importada': 'جدول بيانات مستورد', 'planilha': 'جدول بيانات', 'documento': 'مستند',
+  'Quantas linhas?': 'كم عدد الصفوف؟', 'Quantas colunas?': 'كم عدد الأعمدة؟', 'Cabeçalho': 'رأس',
+  'URL do link (ex.: https://exemplo.com)': 'رابط URL (مثال: https://example.com)',
+  'Inserido': 'تم إدراج', 'edite o intervalo na barra de fórmulas (fx).': 'حرّر النطاق في شريط الصيغ (fx).',
+  'Gráfico precisa de rótulos na coluna A e números com fórmula na coluna B (veja o exemplo).': 'يحتاج المخطط إلى تسميات في العمود A وأرقام بصيغة في العمود B (انظر المثال).',
+  '📊 Gráfico de barras — DiogOffice Calc': '📊 مخطط أعمدة — DiogOffice Calc', 'Fechar gráfico': 'إغلاق المخطط',
+  'Soma das constantes:': 'مجموع الثوابت:', 'Slide': 'شريحة', 'de': 'من',
+  'A apresentação precisa de pelo menos 1 slide.': 'يحتاج العرض إلى شريحة واحدة على الأقل.', 'Excluir este slide?': 'حذف هذه الشريحة؟',
+  'Clique aqui e digite o conteúdo do slide.': 'اضغط هنا واكتب محتوى الشريحة.', 'Clique aqui e digite...': 'اضغط هنا واكتب...',
+  'Não consegui abrir este arquivo.': 'تعذّر فتح هذا الملف.', 'Arquivo .json não reconhecido como documento DiogOffice.': 'ملف .json غير معروف كمستند DiogOffice.',
+  'Somar': 'المجموع'
+};
+function t(pt) { return currentLang === 'ar' ? (AR[pt] || pt) : pt; }
+/* Traduz os textos dos diálogos nativos (confirm/prompt) */
+var _origConfirm = window.confirm.bind(window);
+window.confirm = function (msg) { return _origConfirm(t(String(msg))); };
+var _origPrompt = window.prompt.bind(window);
+window.prompt = function (msg, def) { return def === undefined ? _origPrompt(t(String(msg))) : _origPrompt(t(String(msg)), def); };
+var _origText = new Map(), _origAttr = new WeakMap(), _helpOrigHTML = null;
+function _skipNode(node) {
+  var p = node.parentElement; if (!p) return true;
+  if (p.closest('script,style,textarea')) return true;
+  if (p.closest('#writerPage,#slideContentInput,.calc-table,#recentList,#slidesPanel,#chartBox,#printArea')) return true;
+  if (p.closest('[contenteditable="true"]')) return true;
+  return false;
+}
+function translateStatic() {
+  var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, { acceptNode: function (n) { return _skipNode(n) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT; } });
+  var nodes = []; while (walker.nextNode()) nodes.push(walker.currentNode);
+  nodes.forEach(function (node) {
+    if (!_origText.has(node)) _origText.set(node, node.nodeValue);
+    var orig = _origText.get(node), core = orig.trim(); if (!core) return;
+    if (currentLang === 'ar' && AR[core] !== undefined) {
+      var lead = (orig.match(/^\s*/) || [''])[0], trail = (orig.match(/\s*$/) || [''])[0];
+      node.nodeValue = lead + AR[core] + trail;
+    } else node.nodeValue = orig;
+  });
+  document.querySelectorAll('[title],[placeholder]').forEach(function (el) {
+    ['title', 'placeholder'].forEach(function (attr) {
+      if (!el.hasAttribute(attr)) return;
+      var rec = _origAttr.get(el) || {};
+      if (!(attr in rec)) rec[attr] = el.getAttribute(attr);
+      _origAttr.set(el, rec);
+      var origA = rec[attr], coreA = String(origA).trim();
+      if (currentLang === 'ar' && AR[coreA] !== undefined) el.setAttribute(attr, AR[coreA]); else el.setAttribute(attr, origA);
+    });
+  });
+}
+var HELP_AR_HTML = '<h2>❓ مساعدة DiogOffice</h2>' +
+  '<p><b>اختصارات:</b></p><ul>' +
+  '<li><code>Ctrl+S</code> حفظ · <code>Ctrl+P</code> طباعة / حفظ PDF · <code>Ctrl+N</code> مستند جديد في الوحدة الحالية</li>' +
+  '<li><b>Writer:</b> <code>Ctrl+B</code> عريض، <code>Ctrl+I</code> مائل، <code>Ctrl+U</code> تحته خط، <code>Ctrl+Z/Y</code> تراجع/إعادة</li>' +
+  '<li><b>Calc:</b> الأسهم للتنقل، <code>Enter</code> يحرّر الخلية، <code>Del</code> للمسح، <code>Tab</code> للخلية التالية</li>' +
+  '<li><b>Impress:</b> <code>F5</code> للعرض · ← → لتغيير الشريحة · <code>Esc</code> للإنهاء</li></ul>' +
+  '<p><b>صيغ Calc:</b> <code>=SOMA(B2:B4)</code> · <code>=MÉDIA(B2:B4)</code> · <code>=MÁX(B2:B4)</code> · <code>=MÍN(B2:B4)</code> · <code>=B2/$B$5</code> · <code>=A1*2</code> — وتعمل أيضًا بأسماء عربية: <code>=مجموع(...)</code> و<code>=متوسط(...)</code> و<code>=أكبر(...)</code> و<code>=أصغر(...)</code>.</p>' +
+  '<p><b>أين تُحفظ الملفات؟</b> الحفظ يخزّن في المتصفح (localStorage). ولحفظ نسخة خارج المتصفح، صدّر الملف: Writer بصيغة <code>.html/.txt</code>، وCalc بصيغة <code>.csv</code>، وImpress بصيغة <code>.json</code> — ولملف PDF استخدم الطباعة ثم «حفظ كـ PDF».</p>' +
+  '<button class="btn primary" onclick="document.getElementById(\'helpModal\').classList.remove(\'open\')" style="margin-top:14px">فهمت</button>';
+function applyHelpLang() {
+  var back = document.getElementById('helpModal'); if (!back || !back.firstElementChild) return;
+  if (!_helpOrigHTML) _helpOrigHTML = back.firstElementChild.innerHTML;
+  back.firstElementChild.innerHTML = currentLang === 'ar' ? HELP_AR_HTML : _helpOrigHTML;
+}
+function translateTitleDefaults() {
+  [['writerTitle', 'Documento sem título'], ['calcTitle', 'Planilha sem título'], ['impressTitle', 'Apresentação sem título']].forEach(function (pair) {
+    var el = document.getElementById(pair[0]); if (!el) return;
+    if (el.value === pair[1] || el.value === (AR[pair[1]] || pair[1])) el.value = t(pair[1]);
+  });
+}
+function applyLang(lang) {
+  currentLang = (lang === 'ar') ? 'ar' : 'pt';
+  try { localStorage.setItem(LANG_KEY, currentLang); } catch (e) {}
+  document.documentElement.lang = currentLang === 'ar' ? 'ar' : 'pt-BR';
+  document.documentElement.dir = currentLang === 'ar' ? 'rtl' : 'ltr';
+  document.title = t('DiogOffice — Suíte de Escritório');
+  document.querySelectorAll('.lang-select').forEach(function (s) { s.value = currentLang; });
+  applyHelpLang();
+  translateStatic();
+  translateTitleDefaults();
+  ['writer', 'calc', 'impress'].forEach(function (mod) {
+    var el = document.getElementById(mod + 'Saved'); if (!el) return;
+    el.textContent = (el.textContent.indexOf('✓') >= 0) ? t('✓ salvo') : t('● alterações não salvas');
+  });
+  if (typeof finishCellEdit === 'function') finishCellEdit(false);
+  if (typeof renderRecent === 'function') renderRecent();
+  if (typeof updateWriterStats === 'function') updateWriterStats();
+  if (typeof renderCalc === 'function' && typeof calcData !== 'undefined' && calcData.length) renderCalc();
+  if (typeof updateCalcStatus === 'function') updateCalcStatus();
+  if (typeof renderSlides === 'function' && typeof slides !== 'undefined' && slides.length) { renderSlides(); renderSlide(); }
+}
+function setLang(lang) {
+  applyLang(lang);
+  toast(currentLang === 'ar' ? 'تم تغيير اللغة إلى العربية ✓' : 'Idioma alterado para Português ✓');
+}
+function defaultWriterHTML() {
+  if (currentLang === 'ar') return '<h1>DiogOffice Writer</h1><p>ابدأ الكتابة هنا. حدّد نصًا واستخدم شريط الأدوات لتنسيقه.</p><p><b>نصيحة:</b> استخدم <b>ملف ← تصدير إلى PDF</b> لإنشاء ملف PDF، أو صدّر بصيغة .html/.txt.</p>';
+  return '<h1>DiogOffice Writer</h1><p>Comece a escrever aqui. Selecione um texto e use a barra de ferramentas para formatar.</p><p><b>Dica:</b> use <b>Arquivo → Exportar para PDF</b> para gerar um PDF, ou exporte como .html/.txt.</p>';
+}
 var toastTimer = null;
-function toast(msg){ var t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(function(){t.classList.remove('show')},2800); }
+function toast(msg){ var elToast=document.getElementById('toast'); elToast.textContent=t(msg); elToast.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(function(){elToast.classList.remove('show')},2800); }
 function uid(){ return 'd'+Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
 function loadStore(){ try{ var s=JSON.parse(localStorage.getItem(STORE_KEY)||'{"writer":[],"calc":[],"impress":[]}'); if(!s.writer)s.writer=[]; if(!s.calc)s.calc=[]; if(!s.impress)s.impress=[]; return s; }catch(e){ return {writer:[],calc:[],impress:[]}; } }
 function saveStore(s){ localStorage.setItem(STORE_KEY, JSON.stringify(s)); }
 function download(filename, content, mime){ var blob=new Blob([content],{type:mime||'text/plain;charset=utf-8'}); var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=filename; document.body.appendChild(a); a.click(); setTimeout(function(){URL.revokeObjectURL(a.href); a.remove();},300); }
 function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
-function fmtDate(ts){ var d=new Date(ts); return d.toLocaleDateString('pt-BR')+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}); }
+function fmtDate(ts){ var d=new Date(ts); var loc=currentLang==='ar'?'ar':'pt-BR'; return d.toLocaleDateString(loc)+' '+d.toLocaleTimeString(loc,{hour:'2-digit',minute:'2-digit'}); }
 function showHelp(){ document.getElementById('helpModal').classList.add('open'); }
 document.getElementById('helpModal').addEventListener('click',function(e){ if(e.target===this) this.classList.remove('open'); });
 
 var autosaveTimer=null;
-function markUnsaved(mod){ var el=document.getElementById(mod+'Saved'); if(el) el.textContent='● alterações não salvas'; clearTimeout(autosaveTimer); autosaveTimer=setTimeout(function(){ saveCurrent(true); },1500); }
-function markSaved(mod){ var el=document.getElementById(mod+'Saved'); if(el) el.textContent='✓ salvo'; }
+function markUnsaved(mod){ var el=document.getElementById(mod+'Saved'); if(el) el.textContent=t('● alterações não salvas'); clearTimeout(autosaveTimer); autosaveTimer=setTimeout(function(){ saveCurrent(true); },1500); }
+function markSaved(mod){ var el=document.getElementById(mod+'Saved'); if(el) el.textContent=t('✓ salvo'); }
 
 /* ================= Navegação / Start Center ================= */
 function showView(name){
@@ -509,13 +706,13 @@ function renderRecent(){
   ['writer','calc','impress'].forEach(function(t){ s[t].forEach(function(d){ d._type=t; all.push(d); }); });
   all.sort(function(a,b){return b.updated-a.updated;});
   var box=document.getElementById('recentList');
-  if(!all.length){ box.innerHTML='<div class="recent-empty">Nenhum documento ainda.<br>Toque num cartão acima para criar o seu primeiro arquivo do DiogOffice.</div>'; return; }
+  if(!all.length){ box.innerHTML='<div class="recent-empty">'+t('Nenhum documento ainda.')+'<br>'+t('Toque num cartão acima para criar o seu primeiro arquivo do DiogOffice.')+'</div>'; return; }
   var labels={writer:'Writer',calc:'Calc',impress:'Impress'};
   box.innerHTML=all.map(function(d){
     return '<button class="recent-item" onclick="openDoc(\''+d._type+'\',\''+d.id+'\')">'+
       '<span class="tag '+d._type+'">'+labels[d._type]+'</span>'+
-      '<span class="recent-del" onclick="event.stopPropagation();deleteDoc(\''+d._type+'\',\''+d.id+'\')" title="Excluir">✕</span>'+
-      '<h4>'+esc(d.name)+'</h4><p>Editado em '+fmtDate(d.updated)+'</p></button>';
+      '<span class="recent-del" onclick="event.stopPropagation();deleteDoc(\''+d._type+'\',\''+d.id+'\')" title="'+t('Excluir')+'">✕</span>'+
+      '<h4>'+esc(d.name)+'</h4><p>'+t('Editado em')+' '+fmtDate(d.updated)+'</p></button>';
   }).join('');
 }
 function deleteDoc(type,id){ if(!confirm('Excluir este documento do DiogOffice?'))return; var s=loadStore(); s[type]=s[type].filter(function(d){return d.id!==id;}); saveStore(s); renderRecent(); toast('Documento excluído.'); }
@@ -523,12 +720,9 @@ function upsertDoc(type,doc){ var s=loadStore(); var i=-1; s[type].forEach(funct
 
 /* ================= Criar / abrir documentos ================= */
 function newDoc(type){
-  if(type==='writer') startWriter(null,'Documento sem título', '<h1>DiogOffice Writer</h1><p>Comece a escrever aqui. Selecione um texto e use a barra de ferramentas para formatar.</p><p><b>Dica:</b> use <b>Arquivo → Exportar para PDF</b> para gerar um PDF, ou exporte como .html/.txt.</p>');
-  else if(type==='calc') startCalc(null,'Planilha sem título', defaultCalcData(), defaultCalcStyles());
-  else if(type==='impress') startImpress(null,'Apresentação sem título', [
-    {title:'Bem-vindo ao DiogOffice Impress', content:'• Crie slides com título e conteúdo<br>• Mude o layout e a cor de fundo<br>• Aperte ▶ Apresentar (ou F5)', bg:'#ffffff', layout:'titulo-conteudo'},
-    {title:'Segundo slide', content:'Clique no texto e comece a editar.<br>Use ＋ Slide para adicionar mais.', bg:'#fff7ed', layout:'titulo-conteudo'}
-  ]);
+  if(type==='writer') startWriter(null,t('Documento sem título'), defaultWriterHTML());
+  else if(type==='calc') startCalc(null,t('Planilha sem título'), defaultCalcData(), defaultCalcStyles());
+  else if(type==='impress') startImpress(null,t('Apresentação sem título'), newImpressSlides());
   markUnsaved(type);
 }
 function openDoc(type,id){
@@ -541,17 +735,17 @@ function openDoc(type,id){
 }
 function saveCurrent(silent){
   if(currentModule==='writer'){
-    var name=(document.getElementById('writerTitle').value||'Documento sem título').trim()||'Documento sem título';
+    var name=(document.getElementById('writerTitle').value||t('Documento sem título')).trim()||t('Documento sem título');
     upsertDoc('writer',{id:writerId,type:'writer',name:name,html:document.getElementById('writerPage').innerHTML});
     markSaved('writer'); if(!silent)toast('Writer salvo ✓');
   } else if(currentModule==='calc'){
     finishCellEdit(false);
-    var n2=(document.getElementById('calcTitle').value||'Planilha sem título').trim()||'Planilha sem título';
+    var n2=(document.getElementById('calcTitle').value||t('Planilha sem título')).trim()||t('Planilha sem título');
     upsertDoc('calc',{id:calcId,type:'calc',name:n2,data:calcData,styles:calcStyles});
     markSaved('calc'); if(!silent)toast('Calc salvo ✓');
   } else if(currentModule==='impress'){
     updateCurrentSlide(true);
-    var n3=(document.getElementById('impressTitle').value||'Apresentação sem título').trim()||'Apresentação sem título';
+    var n3=(document.getElementById('impressTitle').value||t('Apresentação sem título')).trim()||t('Apresentação sem título');
     upsertDoc('impress',{id:impressId,type:'impress',name:n3,slides:slides});
     markSaved('impress'); if(!silent)toast('Impress salvo ✓');
   }
@@ -561,7 +755,7 @@ function saveCurrent(silent){
 var writerId=null;
 function startWriter(id,name,html){
   writerId=id||uid();
-  document.getElementById('writerTitle').value=name||'Documento sem título';
+  document.getElementById('writerTitle').value=name||t('Documento sem título');
   document.getElementById('writerPage').innerHTML=html||'<p></p>';
   showView('writer'); updateWriterStats(); markSaved('writer');
   document.getElementById('writerPage').focus();
@@ -586,13 +780,13 @@ function setWriterZoom(v){ document.getElementById('writerPage').style.zoom=(v/1
 function insertWriterTable(){
   var rows=parseInt(prompt('Quantas linhas?',('3')),10)||3, cols=parseInt(prompt('Quantas colunas?','2'),10)||2;
   rows=Math.max(1,Math.min(15,rows)); cols=Math.max(1,Math.min(10,cols));
-  var html='<table>'; for(var r=0;r<rows;r++){ html+='<tr>'; for(var c=0;c<cols;c++) html+='<td>'+(r===0?'Cabeçalho':'')+'</td>'; html+='</tr>'; } html+='</table><p></p>';
+  var html='<table>'; for(var r=0;r<rows;r++){ html+='<tr>'; for(var c=0;c<cols;c++) html+='<td>'+(r===0?t('Cabeçalho'):'')+'</td>'; html+='</tr>'; } html+='</table><p></p>';
   document.getElementById('writerPage').focus(); document.execCommand('insertHTML',false,html); markUnsaved('writer');
 }
 function insertWriterLink(){ var url=prompt('URL do link (ex.: https://exemplo.com)'); if(url){ document.getElementById('writerPage').focus(); document.execCommand('createLink',false,url); markUnsaved('writer'); } }
 function exportWriter(kind){
   saveCurrent(true);
-  var title=document.getElementById('writerTitle').value||'documento';
+  var title=document.getElementById('writerTitle').value||t('documento');
   if(kind==='txt'){ download(title.replace(/\s+/g,'_')+'.txt', document.getElementById('writerPage').innerText,'text/plain;charset=utf-8'); toast('Arquivo .txt exportado ✓'); }
   else{
     var full='<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>'+esc(title)+'</title><style>body{font-family:Calibri,Arial,sans-serif;max-width:760px;margin:40px auto;line-height:1.6;padding:0 20px}table{border-collapse:collapse}td,th{border:1px solid #94a3b8;padding:8px 10px}</style></head><body>'+document.getElementById('writerPage').innerHTML+'</body></html>';
@@ -608,7 +802,7 @@ document.getElementById('writerImgInput').addEventListener('change',function(){
 /* ================= CALC ================= */
 var calcId=null, calcData=[], calcStyles={}, calcSelected={r:0,c:0}, editingCell=null;
 function defaultCalcData(){
-  var d=[['Situação','Quantidade','Porcentagem'],['Aprovados','18','=B2/$B$5'],['Recuperação','5','=B3/$B$5'],['Reprovados','2','=B4/$B$5'],['Total','=SOMA(B2:B4)','=SOMA(C2:C4)']];
+  var d=currentLang==='ar' ? [['الحالة','الكمية','النسبة المئوية'],['الناجحون','18','=B2/$B$5'],['الاستدراك','5','=B3/$B$5'],['الراسبون','2','=B4/$B$5'],['المجموع','=SOMA(B2:B4)','=SOMA(C2:C4)']] : [['Situação','Quantidade','Porcentagem'],['Aprovados','18','=B2/$B$5'],['Recuperação','5','=B3/$B$5'],['Reprovados','2','=B4/$B$5'],['Total','=SOMA(B2:B4)','=SOMA(C2:C4)']];
   var rows=18, cols=7;
   for(var r=0;r<rows;r++){ if(!d[r])d[r]=[]; while(d[r].length<cols)d[r].push(''); }
   return d;
@@ -621,7 +815,7 @@ function startCalc(id,name,data,styles){
   calcId=id||uid(); calcData=data&&data.length?data:defaultCalcData(); calcStyles=styles||{};
   var cols=calcData[0]?calcData[0].length:7;
   calcData.forEach(function(row){ while(row.length<cols)row.push(''); });
-  document.getElementById('calcTitle').value=name||'Planilha sem título';
+  document.getElementById('calcTitle').value=name||t('Planilha sem título');
   document.getElementById('chartBox').style.display='none';
   calcSelected={r:0,c:0}; showView('calc'); renderCalc(); markSaved('calc');
 }
@@ -643,7 +837,7 @@ function computeCell(r,c,seen){
   var branch=new Set(seen); branch.add(key);
   var expr=raw.slice(1).trim();
   // Funções com intervalos: SOMA(B2:B4), MÉDIA(...), MÁX(...), MÍN(...)
-  expr=expr.replace(/(SOMA|SUM|MEDIA|MÉDIA|AVERAGE|MAX|MÁX|MÁXIMO|MIN|MÍN|MÍNIMO|CONTAR|COUNT)\s*\(([^)]*)\)/gi,function(m,fn,args){
+  expr=expr.replace(/(SOMA|SUM|MEDIA|MÉDIA|AVERAGE|MAX|MÁX|MÁXIMO|MIN|MÍN|MÍNIMO|CONTAR|COUNT|مجموع|متوسط|أكبر|أصغر|عدد)\s*\(([^)]*)\)/gi,function(m,fn,args){
     fn=fn.toUpperCase();
     var nums=[];
     args.split(/[;,]/).forEach(function(arg){
@@ -661,11 +855,11 @@ function computeCell(r,c,seen){
         else { var nn=parseFloat(arg.replace(',','.')); if(!isNaN(nn))nums.push(nn); }
       }
     });
-    if((fn==='MEDIA'||fn==='MÉDIA'||fn==='AVERAGE')&&!nums.length)return '#DIV/0!';
-    if(fn==='SOMA'||fn==='SUM'||fn==='COUNT'||fn==='CONTAR')return fn==='COUNT'||fn==='CONTAR'?nums.length:nums.reduce(function(a,b){return a+b;},0);
-    if(fn==='MEDIA'||fn==='MÉDIA'||fn==='AVERAGE')return nums.reduce(function(a,b){return a+b;},0)/nums.length;
-    if(fn==='MAX'||fn==='MÁX'||fn==='MÁXIMO')return nums.length?Math.max.apply(null,nums):0;
-    if(fn==='MIN'||fn==='MÍN'||fn==='MÍNIMO')return nums.length?Math.min.apply(null,nums):0;
+    if((fn==='MEDIA'||fn==='MÉDIA'||fn==='AVERAGE'||fn==='متوسط')&&!nums.length)return '#DIV/0!';
+    if(fn==='SOMA'||fn==='SUM'||fn==='مجموع'||fn==='COUNT'||fn==='CONTAR'||fn==='عدد')return (fn==='COUNT'||fn==='CONTAR'||fn==='عدد')?nums.length:nums.reduce(function(a,b){return a+b;},0);
+    if(fn==='MEDIA'||fn==='MÉDIA'||fn==='AVERAGE'||fn==='متوسط')return nums.reduce(function(a,b){return a+b;},0)/nums.length;
+    if(fn==='MAX'||fn==='MÁX'||fn==='MÁXIMO'||fn==='أكبر')return nums.length?Math.max.apply(null,nums):0;
+    if(fn==='MIN'||fn==='MÍN'||fn==='MÍNIMO'||fn==='أصغر')return nums.length?Math.min.apply(null,nums):0;
     return 0;
   });
   // Referências restantes (B2, $B$5...)
@@ -732,7 +926,7 @@ function updateCalcStatus(){
   document.getElementById('statusValue').textContent=displayCell(calcSelected.r,calcSelected.c)||'—';
   var found=0,sum=0;
   for(var r=0;r<calcData.length;r++)for(var c=0;c<(calcData[r]||[]).length;c++){ var raw=getRaw(r,c); if(raw===''||raw.charAt(0)==='=')continue; var n=parseFloat(raw.replace(',','.')); if(!isNaN(n)){found++;sum+=n;} }
-  document.getElementById('statusSum').textContent=found?('Soma das constantes: '+Math.round(sum*100)/100):'';
+  document.getElementById('statusSum').textContent=found?(t('Soma das constantes:')+' '+(Math.round(sum*100)/100)):'';
 }
 function editCell(r,c,initial){
   if(editingCell)return;
@@ -764,9 +958,11 @@ function addCalcRow(){ var cols=calcData[0]?calcData[0].length:7; var row=[]; fo
 function addCalcCol(){ calcData.forEach(function(row){row.push('');}); renderCalc(); markUnsaved('calc'); }
 function insertCalcFunction(fn){
   var col=colName(calcSelected.c); var r=calcSelected.r+1;
-  var formula='='+fn+'('+col+r+':'+col+(r+1)+')';
+  var fnAr={SOMA:'مجموع',MEDIA:'متوسط',MAX:'أكبر',MIN:'أصغر'};
+  var formulaName=(currentLang==='ar'&&fnAr[fn])?fnAr[fn]:fn;
+  var formula='='+formulaName+'('+col+r+':'+col+(r+1)+')';
   calcData[calcSelected.r][calcSelected.c]=formula; renderCalc(); markUnsaved('calc');
-  toast('Inserido '+formula+' — edite o intervalo na barra de fórmulas (fx).');
+  toast(t('Inserido')+' '+formula+' — '+t('edite o intervalo na barra de fórmulas (fx).'));
 }
 function toggleCellBold(){ var k=styleKey(calcSelected.r,calcSelected.c); calcStyles[k]=calcStyles[k]||{}; calcStyles[k].bold=!calcStyles[k].bold; renderCalc(); markUnsaved('calc'); }
 function toggleCellPct(){ var k=styleKey(calcSelected.r,calcSelected.c); calcStyles[k]=calcStyles[k]||{}; calcStyles[k].pct=!calcStyles[k].pct; renderCalc(); markUnsaved('calc'); }
@@ -776,16 +972,16 @@ function drawChart(){
   for(var r=1;r<calcData.length;r++){ var label=displayCell(r,0); var v=computeCell(r,1,new Set()); if(label&&typeof v==='number')items.push({label:label,value:v}); }
   if(!items.length){ toast('Gráfico precisa de rótulos na coluna A e números com fórmula na coluna B (veja o exemplo).'); return; }
   var max=Math.max.apply(null,items.map(function(x){return Math.abs(x.value);}))||1;
-  var html='<h3>📊 Gráfico de barras — DiogOffice Calc</h3>';
+  var html='<h3>'+t('📊 Gráfico de barras — DiogOffice Calc')+'</h3>';
   items.forEach(function(x){ html+='<div class="chart-row"><span>'+esc(x.label)+'</span><div class="chart-track"><div class="chart-fill" style="width:'+Math.round(Math.abs(x.value)/max*100)+'%"></div></div><b>'+x.value+'</b></div>'; });
-  html+='<button class="btn" onclick="document.getElementById(\'chartBox\').style.display=\'none\'">Fechar gráfico</button>';
+  html+='<button class="btn" onclick="document.getElementById(\'chartBox\').style.display=\'none\'">'+t('Fechar gráfico')+'</button>';
   var box=document.getElementById('chartBox'); box.innerHTML=html; box.style.display='block'; box.scrollIntoView({behavior:'smooth'});
 }
 function csvEscape(v){ v=String(v); return /[";\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }
 function exportCalcCSV(){
   finishCellEdit(false); saveCurrent(true);
   var lines=calcData.map(function(row,r){ return row.map(function(_,c){ return csvEscape(displayCell(r,c)); }).join(';'); });
-  download((document.getElementById('calcTitle').value||'planilha').replace(/\s+/g,'_')+'.csv','\ufeff'+lines.join('\n'),'text/csv;charset=utf-8'); toast('Arquivo .csv exportado ✓');
+  download((document.getElementById('calcTitle').value||t('planilha')).replace(/\s+/g,'_')+'.csv','\ufeff'+lines.join('\n'),'text/csv;charset=utf-8'); toast('Arquivo .csv exportado ✓');
 }
 function exportCalcJSON(){ finishCellEdit(false); saveCurrent(true); download('planilha.diogoffice.json', JSON.stringify({type:'calc',name:document.getElementById('calcTitle').value,data:calcData,styles:calcStyles},null,2),'application/json'); toast('Planilha exportada (.json) ✓'); }
 function importCSV(text,name){
@@ -795,7 +991,7 @@ function importCSV(text,name){
   var data=lines.map(function(line){ return line.split(delim).map(function(x){ return x.replace(/^"|"$/g,''); }); });
   var cols=Math.max.apply(null,data.map(function(r){return r.length;}));
   data.forEach(function(row){ while(row.length<cols)row.push(''); });
-  startCalc(null,name||'Planilha importada',data,{});
+  startCalc(null,name||t('Planilha importada'),data,{});
   toast('CSV importado ✓');
 }
 document.getElementById('calcCsvInput').addEventListener('change',function(){
@@ -805,16 +1001,16 @@ document.getElementById('calcCsvInput').addEventListener('change',function(){
 
 /* ================= IMPRESS ================= */
 var impressId=null, slides=[], currentSlide=0, presentIdx=0;
-function newImpressSlides(){ return [{title:'Novo slide',content:'Clique aqui e digite o conteúdo do slide.',bg:'#ffffff',layout:'titulo-conteudo'}]; }
+function newImpressSlides(){ if(currentLang==='ar')return [{title:'شريحة جديدة',content:'اضغط هنا واكتب محتوى الشريحة.',bg:'#ffffff',layout:'titulo-conteudo'}]; return [{title:'Novo slide',content:'Clique aqui e digite o conteúdo do slide.',bg:'#ffffff',layout:'titulo-conteudo'}]; }
 function startImpress(id,name,sl){
   impressId=id||uid(); slides=sl&&sl.length?sl:newImpressSlides(); currentSlide=0;
-  document.getElementById('impressTitle').value=name||'Apresentação sem título';
+  document.getElementById('impressTitle').value=name||t('Apresentação sem título');
   showView('impress'); renderSlides(); renderSlide(); markSaved('impress');
 }
 function renderSlides(){
   var box=document.getElementById('slidesPanel');
   box.innerHTML=slides.map(function(s,i){
-    return '<button class="slide-thumb'+(i===currentSlide?' active':'')+'" style="background:'+esc(s.bg||'#fff')+'" onclick="selectSlide('+i+')"><span class="num">'+(i+1)+'</span><h4>'+esc(s.title||'Sem título')+'</h4><p>'+esc((s.content||'').replace(/<[^>]+>/g,' ').slice(0,70))+'</p></button>';
+    return '<button class="slide-thumb'+(i===currentSlide?' active':'')+'" style="background:'+esc(s.bg||'#fff')+'" onclick="selectSlide('+i+')"><span class="num">'+(i+1)+'</span><h4>'+esc(s.title||t('Sem título'))+'</h4><p>'+esc((s.content||'').replace(/<[^>]+>/g,' ').slice(0,70))+'</p></button>';
   }).join('');
   document.getElementById('statusSlides').textContent=slides.length;
 }
@@ -831,7 +1027,7 @@ function renderSlide(){
   ci.style.display=(s.layout==='titulo-conteudo')?'block':'none';
   document.getElementById('slideLayout').value=s.layout||'titulo-conteudo';
   document.getElementById('slideBgColor').value=s.bg||'#ffffff';
-  document.getElementById('slideCounter').textContent='Slide '+(currentSlide+1)+' de '+slides.length;
+  document.getElementById('slideCounter').textContent=t('Slide')+' '+(currentSlide+1)+' '+t('de')+' '+slides.length;
   renderSlides();
 }
 function updateCurrentSlide(skipRender){
@@ -842,7 +1038,7 @@ function updateCurrentSlide(skipRender){
   markUnsaved('impress');
 }
 function selectSlide(i){ updateCurrentSlide(true); currentSlide=Math.max(0,Math.min(i,slides.length-1)); renderSlide(); }
-function addSlide(){ updateCurrentSlide(true); slides.splice(currentSlide+1,0,{title:'Novo slide',content:'Clique aqui e digite...',bg:'#ffffff',layout:'titulo-conteudo'}); currentSlide++; renderSlide(); markUnsaved('impress'); }
+function addSlide(){ updateCurrentSlide(true); slides.splice(currentSlide+1,0,{title:t('Novo slide'),content:t('Clique aqui e digite...'),bg:'#ffffff',layout:'titulo-conteudo'}); currentSlide++; renderSlide(); markUnsaved('impress'); }
 function duplicateSlide(){ updateCurrentSlide(true); var c=JSON.parse(JSON.stringify(slides[currentSlide])); slides.splice(currentSlide+1,0,c); currentSlide++; renderSlide(); markUnsaved('impress'); }
 function deleteSlide(){ if(slides.length<=1){toast('A apresentação precisa de pelo menos 1 slide.');return;} if(!confirm('Excluir este slide?'))return; slides.splice(currentSlide,1); currentSlide=Math.max(0,currentSlide-1); renderSlide(); markUnsaved('impress'); }
 function setSlideLayout(v){ slides[currentSlide].layout=v; renderSlide(); markUnsaved('impress'); }
@@ -916,7 +1112,7 @@ function printCurrent(){ preparePrint(); setTimeout(function(){window.print();},
 window.addEventListener('beforeprint',function(){ if(currentModule!=='start'&&!document.getElementById('printArea').innerHTML)preparePrint(); });
 
 /* ================= Início ================= */
-renderRecent();
+applyLang(currentLang);
 </script>
 </body>
 </html>
