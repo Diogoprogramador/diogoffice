@@ -31,7 +31,7 @@ Tela inicial (Start Center) igual à do LibreOffice, com 3 módulos:
 - **Arrastar o mouse seleciona um intervalo** (a barra de status mostra soma, média e contagem)
 - **Arrastar o quadradinho verde** no canto da seleção **preenche para baixo/direita**, ajustando as referências das fórmulas (ex.: `=B2*2` → `=B3*2`)
 - `Ctrl+C` / `Ctrl+X` / `Ctrl+V` copiar, recortar e colar intervalos · `Shift`+setas seleciona · `Delete` limpa a seleção · botões **A→Z / Z→A** ordenam o intervalo
-- Gráfico de barras (coluna A = rótulo, coluna B = valor)
+- **Gráficos completos** (selecione os dados e toque em 📊 Gráfico): colunas e barras — agrupadas, empilhadas e 100% empilhadas —, linhas, área, pizza, rosca, dispersão (XY) e radar, com mostrar valores e legenda
 - Importa `.csv` e planilhas **`.xlsx`** do Excel/LibreOffice (primeira planilha, com valores, textos e fórmulas simples) e exporta `.csv`
 
 ### ▶️ DiogOffice Impress — apresentações

@@ -115,11 +115,11 @@
   .calc-table th{background:#e8eef3;color:#334155;font-size:12px;padding:7px 10px;border:1px solid #cbd5e1;position:sticky;top:0;z-index:2;min-width:34px}
   .calc-table th.rowhead{left:0;position:sticky;z-index:3}
   .calc-table td.cell{border:1px solid #dbe2ea;min-width:130px;max-width:260px;padding:7px 10px;font-size:14px;outline:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:34px;position:relative;user-select:none;-webkit-user-select:none;cursor:cell}
-  .calc-table td.cell:hover{background:#f0fdf4}
-  .calc-table td.cell.selected{outline:3px solid var(--calc2);outline-offset:-3px;background:#a7f3d0}
-  .calc-table td.cell.in-range{background:#d1fae5}
-  .calc-table td.cell.fill-preview{background:#ffedd5!important}
-  .fill-handle{position:absolute;right:0;bottom:0;width:11px;height:11px;background:#16a34a;border:1px solid #fff;cursor:crosshair;z-index:6}
+  .calc-table td.cell:hover{background:#bbf7d0}
+  .calc-table td.cell.in-range{background:#4ade80!important;color:#052e16}
+  .calc-table td.cell.selected{outline:4px solid #14532d;outline-offset:-4px;background:#15803d!important;color:#fff;font-weight:800}
+  .calc-table td.cell.fill-preview{background:#fb923c!important;color:#431407}
+  .fill-handle{position:absolute;right:0;bottom:0;width:14px;height:14px;background:#ea580c;border:2px solid #fff;cursor:crosshair;z-index:6;box-shadow:0 1px 4px rgba(0,0,0,.4)}
   .calc-table td.cell input{width:100%;border:none;outline:none;font:inherit;background:#fff}
   .chart-box{max-width:760px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px;margin:16px auto}
   .chart-box h3{margin-bottom:16px}
@@ -354,7 +354,7 @@
       <button onclick="addCalcCol()">Nova coluna no fim</button>
       <button onclick="insertCalcFunction('SOMA')">Soma =SOMA(B2:B4)</button>
       <button onclick="insertCalcFunction('MEDIA')">Média =MÉDIA(B2:B4)</button>
-      <button onclick="drawChart()">Gráfico de barras (A = rótulo, B = valor)</button>
+      <button onclick="drawChart()">Inserir gráfico (colunas, barras, linhas, pizza...)</button>
     </div></div>
     <div class="menu-item"><button>Ajuda</button><div class="dropdown">
       <button onclick="showHelp()">Atalhos e fórmulas</button>
@@ -595,10 +595,18 @@ var AR = {
   'Gráfico precisa de rótulos na coluna A e números com fórmula na coluna B (veja o exemplo).': 'يحتاج المخطط إلى تسميات في العمود A وأرقام بصيغة في العمود B (انظر المثال).',
   '📊 Gráfico de barras — DiogOffice Calc': '📊 مخطط أعمدة — DiogOffice Calc', 'Fechar gráfico': 'إغلاق المخطط',
   'Soma das constantes:': 'مجموع الثوابت:', 'Slide': 'شريحة', 'de': 'من',
+  'Série': 'سلسلة',
   'Soma:': 'المجموع:', 'Média:': 'المتوسط:', 'Contagem:': 'العدد:',
   'Arraste para preencher (copiar para baixo/direita)': 'اسحب للملء (النسخ لأسفل/لليمين)',
   'Ordenar crescente (A-Z)': 'فرز تصاعدي (A-Z)', 'Ordenar decrescente (Z-A)': 'فرز تنازلي (Z-A)',
   'Copiado ✓': 'تم النسخ ✓', 'Recortado ✓': 'تم القص ✓', 'Colado ✓': 'تم اللصق ✓',
+  'Tipo de gráfico': 'نوع المخطط', 'Mostrar valores': 'إظهار القيم', 'Mostrar legenda': 'إظهار وسيلة الإيضاح',
+  'Colunas agrupadas': 'أعمدة مجمّعة', 'Colunas empilhadas': 'أعمدة مكدّسة', 'Colunas 100% empilhadas': 'أعمدة مكدّسة 100%',
+  'Barras agrupadas': 'أشرطة مجمّعة', 'Barras empilhadas': 'أشرطة مكدّسة', 'Barras 100% empilhadas': 'أشرطة مكدّسة 100%',
+  'Linhas': 'خطوط', 'Área': 'منطقة', 'Pizza': 'دائري', 'Rosca': 'حلقي', 'Dispersão (XY)': 'انتشار (XY)', 'Radar': 'رادار',
+  'Inserir gráfico (colunas, barras, linhas, pizza...)': 'إدراج مخطط (أعمدة، أشرطة، خطوط، دائري...)',
+  'Selecione um intervalo com números para criar o gráfico.': 'حدّد نطاقًا يحتوي على أرقام لإنشاء المخطط.',
+  'Sem valores para pizza': 'لا قيم للمخطط الدائري',
   'A apresentação precisa de pelo menos 1 slide.': 'يحتاج العرض إلى شريحة واحدة على الأقل.', 'Excluir este slide?': 'حذف هذه الشريحة؟',
   'Clique aqui e digite o conteúdo do slide.': 'اضغط هنا واكتب محتوى الشريحة.', 'Clique aqui e digite...': 'اضغط هنا واكتب...',
   'Não consegui abrir este arquivo.': 'تعذّر فتح هذا الملف.', 'Arquivo .json não reconhecido como documento DiogOffice.': 'ملف .json غير معروف كمستند DiogOffice.',
@@ -1132,15 +1140,288 @@ function sortCalcRange(dir){
   }
   renderCalc(); markUnsaved('calc');
 }
+var CHART_COLORS=['#2b579a','#ed7d31','#a5a5a5','#ffc000','#5b9bd5','#70ad47','#255e91','#9e480e','#636363','#997300','#264478','#7f6000'];
+var currentChartType='colunas';
+var chartShowValues=true, chartShowLegend=true;
+function chartFmt(v){ return String(Math.round(v*100)/100); }
+function chartCellNum(r,c){
+  var v=computeCell(r,c,new Set());
+  if(typeof v==='number')return v;
+  var n=parseFloat(String(displayCell(r,c)).replace('%','').replace(',','.'));
+  return isNaN(n)?null:n;
+}
+function getChartData(){
+  finishCellEdit(false);
+  var r1,r2,c1,c2;
+  if(calcRange.r1!==calcRange.r2||calcRange.c1!==calcRange.c2){
+    r1=calcRange.r1; c1=calcRange.c1; r2=calcRange.r2; c2=calcRange.c2;
+  } else {
+    r1=Infinity; c1=Infinity; r2=-1; c2=-1;
+    for(var r=0;r<calcData.length;r++)for(var c=0;c<(calcData[r]||[]).length;c++){
+      if(getRaw(r,c)!==''){ if(r<r1)r1=r; if(c<c1)c1=c; if(r>r2)r2=r; if(c>c2)c2=c; }
+    }
+    if(r2<0)return null;
+  }
+  var cats=[],series=[];
+  if(c2>c1){
+    for(var sc=c1+1;sc<=c2;sc++){
+      series.push({name:displayCell(r1,sc)||(t('Série')+' '+(sc-c1)),values:[]});
+    }
+    for(var rr=r1+1;rr<=r2;rr++){
+      var vals=series.map(function(_,si){ return chartCellNum(rr,c1+1+si); });
+      if(vals.every(function(v){ return v===null; }))continue;
+      cats.push(displayCell(rr,c1)||String(rr));
+      vals.forEach(function(v,si){ series[si].values.push(v); });
+    }
+  } else {
+    series.push({name:displayCell(r1,c1)||(t('Série')+' 1'),values:[]});
+    for(var rr2=r1;rr2<=r2;rr2++){
+      var v2=chartCellNum(rr2,c1); if(v2===null)continue;
+      cats.push(displayCell(rr2,c1)||String(rr2+1)); series[0].values.push(v2);
+    }
+  }
+  if(!cats.length)return null;
+  return {cats:cats,series:series,source:{r1:r1,c1:c1,r2:r2,c2:c2}};
+}
+function chartLegendHTML(items){
+  if(!chartShowLegend||!items.length)return '';
+  return '<div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:13px">'+items.map(function(it){
+    return '<span><span style="display:inline-block;width:12px;height:12px;background:'+it.color+';margin-right:6px;border-radius:3px;vertical-align:-1px"></span>'+esc(it.name)+'</span>';
+  }).join('')+'</div>';
+}
+function seriesLegendItems(series){ return series.map(function(s,i){ return {name:s.name,color:CHART_COLORS[i%CHART_COLORS.length]}; }); }
 function drawChart(){
-  var items=[];
-  for(var r=1;r<calcData.length;r++){ var label=displayCell(r,0); var v=computeCell(r,1,new Set()); if(label&&typeof v==='number')items.push({label:label,value:v}); }
-  if(!items.length){ toast('Gráfico precisa de rótulos na coluna A e números com fórmula na coluna B (veja o exemplo).'); return; }
-  var max=Math.max.apply(null,items.map(function(x){return Math.abs(x.value);}))||1;
-  var html='<h3>'+t('📊 Gráfico de barras — DiogOffice Calc')+'</h3>';
-  items.forEach(function(x){ html+='<div class="chart-row"><span>'+esc(x.label)+'</span><div class="chart-track"><div class="chart-fill" style="width:'+Math.round(Math.abs(x.value)/max*100)+'%"></div></div><b>'+x.value+'</b></div>'; });
-  html+='<button class="btn" onclick="document.getElementById(\'chartBox\').style.display=\'none\'">'+t('Fechar gráfico')+'</button>';
-  var box=document.getElementById('chartBox'); box.innerHTML=html; box.style.display='block'; box.scrollIntoView({behavior:'smooth'});
+  var data=getChartData();
+  if(!data){ toast('Selecione um intervalo com números para criar o gráfico.'); return; }
+  var types=[['colunas','Colunas agrupadas'],['colunasEmpilhadas','Colunas empilhadas'],['colunas100','Colunas 100% empilhadas'],['barras','Barras agrupadas'],['barrasEmpilhadas','Barras empilhadas'],['barras100','Barras 100% empilhadas'],['linhas','Linhas'],['area','Área'],['pizza','Pizza'],['rosca','Rosca'],['dispersao','Dispersão (XY)'],['radar','Radar']];
+  var opts=types.map(function(tp){ return '<option value="'+tp[0]+'"'+(tp[0]===currentChartType?' selected':'')+'>'+esc(t(tp[1]))+'</option>'; }).join('');
+  var box=document.getElementById('chartBox');
+  box.innerHTML='<h3>📊 '+esc(t('Tipo de gráfico'))+': '+esc(document.getElementById('calcTitle').value)+'</h3>'
+    +'<div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-bottom:12px;font-size:14px">'
+    +'<select id="chartTypeSel" onchange="currentChartType=this.value;renderChartSVG()" style="border:1px solid #d1d5db;border-radius:8px;padding:7px 9px;font-size:14px">'+opts+'</select>'
+    +'<label><input type="checkbox" '+(chartShowValues?'checked ':'')+'onchange="chartShowValues=this.checked;renderChartSVG()"> '+esc(t('Mostrar valores'))+'</label>'
+    +'<label><input type="checkbox" '+(chartShowLegend?'checked ':'')+'onchange="chartShowLegend=this.checked;renderChartSVG()"> '+esc(t('Mostrar legenda'))+'</label>'
+    +'<button class="btn" onclick="document.getElementById(\'chartBox\').style.display=\'none\'">'+esc(t('Fechar gráfico'))+'</button></div>'
+    +'<div id="chartSvgWrap"></div>';
+  box.style.display='block';
+  renderChartSVG(data);
+  if(box.scrollIntoView)box.scrollIntoView({behavior:'smooth'});
+}
+function renderChartSVG(dataOpt){
+  var data=dataOpt||getChartData(); if(!data)return;
+  var wrap=document.getElementById('chartSvgWrap'); if(!wrap)return;
+  wrap.innerHTML=buildChartSVG(currentChartType,data);
+}
+function buildChartSVG(type,data){
+  var W=780,H=430;
+  if(type==='pizza'||type==='rosca')return pieChartSVG(type,data,W,H);
+  if(type==='dispersao')return scatterChartSVG(data,W,H);
+  if(type==='radar')return radarChartSVG(data,W,H);
+  return cartesianChartSVG(type,data,W,H);
+}
+function cartesianChartSVG(type,data,W,H){
+  var isBar=type.indexOf('barras')===0;
+  var is100=type.slice(-3)==='100';
+  var isStacked=is100||type.indexOf('Empilhadas')>=0;
+  var maxV=0,minV=0;
+  data.cats.forEach(function(_,i){
+    if(is100){ maxV=100; minV=0; }
+    else if(isStacked){
+      var pos=0,neg=0;
+      data.series.forEach(function(s){ var v=s.values[i]; if(v==null)return; if(v>=0)pos+=v; else neg+=v; });
+      maxV=Math.max(maxV,pos); minV=Math.min(minV,neg);
+    } else {
+      data.series.forEach(function(s){ var v=s.values[i]; if(v!=null){ maxV=Math.max(maxV,v); minV=Math.min(minV,v); } });
+    }
+  });
+  if(maxV===minV)maxV=minV+1;
+  if(!is100){ var pd=(maxV-minV)*0.08||1; maxV+=pd; minV-=pd; }
+  var L=isBar?170:64,Rp=24,T=28,B=58,plotW=W-L-Rp,plotH=H-T-B;
+  function X(v){ return L+(v-minV)/(maxV-minV)*plotW; }
+  function Y(v){ return T+plotH-(v-minV)/(maxV-minV)*plotH; }
+  function trunc(s){ s=String(s); return s.length>14?s.slice(0,13)+'…':s; }
+  var s='<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" style="max-width:780px;height:auto;display:block;font-family:inherit">';
+  for(var k=0;k<=5;k++){
+    var tv=is100?k*20:minV+(maxV-minV)*k/5;
+    if(isBar){
+      s+='<line x1="'+X(tv).toFixed(1)+'" y1="'+T+'" x2="'+X(tv).toFixed(1)+'" y2="'+(T+plotH)+'" stroke="#e5e7eb" stroke-width="1"/>';
+      s+='<text x="'+(X(tv)-2)+'" y="'+(T+plotH+18)+'" font-size="11" fill="#64748b" text-anchor="middle">'+chartFmt(tv)+'</text>';
+    } else {
+      s+='<line x1="'+L+'" y1="'+Y(tv).toFixed(1)+'" x2="'+(L+plotW)+'" y2="'+Y(tv).toFixed(1)+'" stroke="#e5e7eb" stroke-width="1"/>';
+      s+='<text x="'+(L-8)+'" y="'+(Y(tv)+4)+'" font-size="11" fill="#64748b" text-anchor="end">'+chartFmt(tv)+'</text>';
+    }
+  }
+  var zeroPos=isBar?X(Math.max(minV,Math.min(0,maxV))):Y(Math.max(minV,Math.min(0,maxV)));
+  if(isBar)s+='<line x1="'+zeroPos.toFixed(1)+'" y1="'+T+'" x2="'+zeroPos.toFixed(1)+'" y2="'+(T+plotH)+'" stroke="#334155" stroke-width="1.5"/>';
+  else s+='<line x1="'+L+'" y1="'+zeroPos.toFixed(1)+'" x2="'+(L+plotW)+'" y2="'+zeroPos.toFixed(1)+'" stroke="#334155" stroke-width="1.5"/>';
+  function catVal(i,si){
+    var v=data.series[si].values[i]; if(v==null)return 0;
+    if(is100){
+      var tot=0; data.series.forEach(function(s2){ var vv=s2.values[i]; if(vv!=null)tot+=Math.abs(vv); });
+      return tot?(Math.abs(v)/tot*100)*(v<0?-1:1):0;
+    }
+    return v;
+  }
+  if(!isBar&&(type==='colunas'||type==='colunasEmpilhadas'||type==='colunas100')){
+    var gW=plotW/data.cats.length;
+    data.cats.forEach(function(cat,i){
+      var cx=L+gW*i+gW/2;
+      s+='<text x="'+cx.toFixed(1)+'" y="'+(T+plotH+20)+'" font-size="11" fill="#334155" text-anchor="middle">'+esc(trunc(cat))+'</text>';
+      if(isStacked){
+        var bw=Math.min(56,gW*0.55),posB=0,negB=0;
+        data.series.forEach(function(ser,si){
+          var v=catVal(i,si); if(!v)return;
+          var base=v>=0?posB:negB;
+          var y1=Y(base),y2=Y(base+v);
+          s+='<rect x="'+(cx-bw/2).toFixed(1)+'" y="'+Math.min(y1,y2).toFixed(1)+'" width="'+bw+'" height="'+Math.max(1,Math.abs(y2-y1)).toFixed(1)+'" fill="'+CHART_COLORS[si%CHART_COLORS.length]+'" stroke="#fff" stroke-width="1"/>';
+          if(chartShowValues&&Math.abs(y2-y1)>16)s+='<text x="'+cx.toFixed(1)+'" y="'+((y1+y2)/2+4).toFixed(1)+'" font-size="11" fill="#fff" text-anchor="middle">'+chartFmt(data.series[si].values[i])+'</text>';
+          if(v>=0)posB+=v; else negB+=v;
+        });
+      } else {
+        var bw2=Math.min(34,(gW*0.72)/data.series.length),totW=bw2*data.series.length;
+        data.series.forEach(function(ser,si){
+          var v=ser.values[i]; if(v==null)return;
+          var x=cx-totW/2+si*bw2,yt=Y(Math.max(v,0)),yh=Math.abs(Y(v)-Y(0));
+          s+='<rect x="'+x.toFixed(1)+'" y="'+yt.toFixed(1)+'" width="'+Math.max(2,bw2-3)+'" height="'+Math.max(1,yh).toFixed(1)+'" fill="'+CHART_COLORS[si%CHART_COLORS.length]+'"/>';
+          if(chartShowValues)s+='<text x="'+(x+bw2/2).toFixed(1)+'" y="'+(Y(v)+(v>=0?-5:14)).toFixed(1)+'" font-size="11" fill="#334155" text-anchor="middle">'+chartFmt(v)+'</text>';
+        });
+      }
+    });
+  } else if(isBar){
+    var gH=plotH/data.cats.length;
+    data.cats.forEach(function(cat,i){
+      var cy=T+gH*i+gH/2;
+      s+='<text x="'+(L-10)+'" y="'+(cy+4)+'" font-size="11" fill="#334155" text-anchor="end">'+esc(trunc(cat))+'</text>';
+      if(isStacked){
+        var bh=Math.min(48,gH*0.55),posB2=0,negB2=0;
+        data.series.forEach(function(ser,si){
+          var v=catVal(i,si); if(!v)return;
+          var base=v>=0?posB2:negB2;
+          var x1=X(base),x2=X(base+v);
+          s+='<rect x="'+Math.min(x1,x2).toFixed(1)+'" y="'+(cy-bh/2).toFixed(1)+'" width="'+Math.max(1,Math.abs(x2-x1)).toFixed(1)+'" height="'+bh+'" fill="'+CHART_COLORS[si%CHART_COLORS.length]+'" stroke="#fff" stroke-width="1"/>';
+          if(chartShowValues&&Math.abs(x2-x1)>28)s+='<text x="'+((x1+x2)/2).toFixed(1)+'" y="'+(cy+4)+'" font-size="11" fill="#fff" text-anchor="middle">'+chartFmt(ser.values[i])+'</text>';
+          if(v>=0)posB2+=v; else negB2+=v;
+        });
+      } else {
+        var bh2=Math.min(30,(gH*0.68)/data.series.length),totH=bh2*data.series.length;
+        data.series.forEach(function(ser,si){
+          var v=ser.values[i]; if(v==null)return;
+          var y=cy-totH/2+si*bh2;
+          s+='<rect x="'+X(Math.min(v,0)).toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+Math.max(1,Math.abs(X(v)-X(0))).toFixed(1)+'" height="'+Math.max(2,bh2-3)+'" fill="'+CHART_COLORS[si%CHART_COLORS.length]+'"/>';
+          if(chartShowValues)s+='<text x="'+(X(v)+(v>=0?6:-6)).toFixed(1)+'" y="'+(y+bh2/2+4).toFixed(1)+'" font-size="11" fill="#334155" text-anchor="'+(v>=0?'start':'end')+'">'+chartFmt(v)+'</text>';
+        });
+      }
+    });
+  } else if(type==='linhas'||type==='area'){
+    var gW2=plotW/data.cats.length;
+    data.cats.forEach(function(cat,i){
+      var cx2=L+gW2*i+gW2/2;
+      s+='<text x="'+cx2.toFixed(1)+'" y="'+(T+plotH+20)+'" font-size="11" fill="#334155" text-anchor="middle">'+esc(trunc(cat))+'</text>';
+    });
+    data.series.forEach(function(ser,si){
+      var col=CHART_COLORS[si%CHART_COLORS.length],pts=[];
+      ser.values.forEach(function(v,i){ if(v!=null)pts.push({x:L+gW2*i+gW2/2,y:Y(v),v:v}); });
+      if(!pts.length)return;
+      var line=pts.map(function(p){ return p.x.toFixed(1)+','+p.y.toFixed(1); }).join(' ');
+      if(type==='area'){
+        var baseY=Y(Math.max(minV,Math.min(0,maxV)));
+        s+='<polygon points="'+line+' '+pts[pts.length-1].x.toFixed(1)+','+baseY.toFixed(1)+' '+pts[0].x.toFixed(1)+','+baseY.toFixed(1)+'" fill="'+col+'" opacity="0.35"/>';
+      }
+      s+='<polyline points="'+line+'" fill="none" stroke="'+col+'" stroke-width="3"/>';
+      pts.forEach(function(p){
+        s+='<circle cx="'+p.x.toFixed(1)+'" cy="'+p.y.toFixed(1)+'" r="4" fill="'+col+'" stroke="#fff" stroke-width="1.5"/>';
+        if(chartShowValues)s+='<text x="'+p.x.toFixed(1)+'" y="'+(p.y-9).toFixed(1)+'" font-size="11" fill="#334155" text-anchor="middle">'+chartFmt(p.v)+'</text>';
+      });
+    });
+  }
+  s+='</svg>'+chartLegendHTML(seriesLegendItems(data.series));
+  return s;
+}
+function pieChartSVG(type,data,W,H){
+  var vals=data.series[0].values,items=[],total=0;
+  data.cats.forEach(function(cat,i){ var v=vals[i]; if(v!=null&&v>0){ items.push({name:cat,v:v}); total+=v; } });
+  if(!items.length||!total)return '<p>'+esc(t('Sem valores para pizza'))+'</p>';
+  var cx=250,cy=205,R=155,r0=type==='rosca'?84:0,start=-Math.PI/2;
+  var s='<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" style="max-width:780px;height:auto;display:block;font-family:inherit">';
+  items.forEach(function(it,idx){
+    var ang=it.v/total*Math.PI*2,end=start+ang,large=ang>Math.PI?1:0,col=CHART_COLORS[idx%CHART_COLORS.length];
+    var x1=cx+R*Math.cos(start),y1=cy+R*Math.sin(start),x2=cx+R*Math.cos(end),y2=cy+R*Math.sin(end);
+    if(!r0){
+      s+='<path d="M '+cx+' '+cy+' L '+x1.toFixed(1)+' '+y1.toFixed(1)+' A '+R+' '+R+' 0 '+large+' 1 '+x2.toFixed(1)+' '+y2.toFixed(1)+' Z" fill="'+col+'" stroke="#fff" stroke-width="2"/>';
+    } else {
+      var ix2=cx+r0*Math.cos(end),iy2=cy+r0*Math.sin(end),ix1=cx+r0*Math.cos(start),iy1=cy+r0*Math.sin(start);
+      s+='<path d="M '+x1.toFixed(1)+' '+y1.toFixed(1)+' A '+R+' '+R+' 0 '+large+' 1 '+x2.toFixed(1)+' '+y2.toFixed(1)+' L '+ix2.toFixed(1)+' '+iy2.toFixed(1)+' A '+r0+' '+r0+' 0 '+large+' 0 '+ix1.toFixed(1)+' '+iy1.toFixed(1)+' Z" fill="'+col+'" stroke="#fff" stroke-width="2"/>';
+    }
+    if(chartShowValues){
+      var mid=(start+end)/2,lx=cx+(R+20)*Math.cos(mid),ly=cy+(R+20)*Math.sin(mid);
+      s+='<text x="'+lx.toFixed(1)+'" y="'+(ly+4).toFixed(1)+'" font-size="12" font-weight="700" fill="#334155" text-anchor="'+(Math.cos(mid)>=0?'start':'end')+'">'+Math.round(it.v/total*100)+'%</text>';
+    }
+    it.color=col;
+    start=end;
+  });
+  if(r0)s+='<text x="'+cx+'" y="'+(cy+5)+'" font-size="18" font-weight="800" fill="#334155" text-anchor="middle">'+chartFmt(total)+'</text>';
+  s+='</svg>';
+  if(chartShowLegend){
+    s+='<div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:13px">'+items.map(function(it){
+      return '<span><span style="display:inline-block;width:12px;height:12px;background:'+it.color+';margin-right:6px;border-radius:3px;vertical-align:-1px"></span>'+esc(it.name)+' ('+Math.round(it.v/total*100)+'%)</span>';
+    }).join('')+'</div>';
+  }
+  return s;
+}
+function scatterChartSVG(data,W,H){
+  var src=data.source,pts=[];
+  for(var r=src.r1+1;r<=src.r2;r++){
+    var x=chartCellNum(r,src.c1),y=chartCellNum(r,src.c1+1);
+    if(x!=null&&y!=null)pts.push({x:x,y:y});
+  }
+  if(!pts.length&&data.series[0])data.series[0].values.forEach(function(v,i){ if(v!=null)pts.push({x:i+1,y:v}); });
+  if(!pts.length)return '<p>'+esc(t('Selecione um intervalo com números para criar o gráfico.'))+'</p>';
+  var minX=Math.min.apply(null,pts.map(function(p){return p.x;})),maxX=Math.max.apply(null,pts.map(function(p){return p.x;}));
+  var minY=Math.min.apply(null,pts.map(function(p){return p.y;})),maxY=Math.max.apply(null,pts.map(function(p){return p.y;}));
+  if(minX===maxX){minX-=1;maxX+=1;} if(minY===maxY){minY-=1;maxY+=1;}
+  var px=(maxX-minX)*0.08||1,py=(maxY-minY)*0.08||1; minX-=px;maxX+=px;minY-=py;maxY+=py;
+  var L=70,Rp=24,T=28,B=58,plotW=W-L-Rp,plotH=H-T-B;
+  function X(v){ return L+(v-minX)/(maxX-minX)*plotW; }
+  function Y(v){ return T+plotH-(v-minY)/(maxY-minY)*plotH; }
+  var s='<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" style="max-width:780px;height:auto;display:block;font-family:inherit">';
+  for(var k=0;k<=5;k++){
+    var xv=minX+(maxX-minX)*k/5,yv=minY+(maxY-minY)*k/5;
+    s+='<line x1="'+X(xv).toFixed(1)+'" y1="'+T+'" x2="'+X(xv).toFixed(1)+'" y2="'+(T+plotH)+'" stroke="#e5e7eb"/>';
+    s+='<line x1="'+L+'" y1="'+Y(yv).toFixed(1)+'" x2="'+(L+plotW)+'" y2="'+Y(yv).toFixed(1)+'" stroke="#e5e7eb"/>';
+    s+='<text x="'+X(xv).toFixed(1)+'" y="'+(T+plotH+18)+'" font-size="11" fill="#64748b" text-anchor="middle">'+chartFmt(xv)+'</text>';
+    s+='<text x="'+(L-8)+'" y="'+(Y(yv)+4)+'" font-size="11" fill="#64748b" text-anchor="end">'+chartFmt(yv)+'</text>';
+  }
+  pts.forEach(function(p){ s+='<circle cx="'+X(p.x).toFixed(1)+'" cy="'+Y(p.y).toFixed(1)+'" r="5" fill="'+CHART_COLORS[0]+'" stroke="#fff" stroke-width="1.5"/>'; });
+  var xName=displayCell(src.r1,src.c1+1)||'Y',yName=displayCell(src.r1,src.c1)||'X';
+  s+='<text x="'+(L+plotW/2)+'" y="'+(H-12)+'" font-size="12" fill="#334155" text-anchor="middle">'+esc(xName)+'</text>';
+  s+='<text x="18" y="'+(T+plotH/2)+'" font-size="12" fill="#334155" text-anchor="middle" transform="rotate(-90 18 '+(T+plotH/2)+')">'+esc(yName)+'</text>';
+  s+='</svg>'+chartLegendHTML([{name:xName+' × '+yName,color:CHART_COLORS[0]}]);
+  return s;
+}
+function radarChartSVG(data,W,H){
+  var maxV=0;
+  data.series.forEach(function(s2){ s2.values.forEach(function(v){ if(v!=null)maxV=Math.max(maxV,Math.abs(v)); }); });
+  if(!maxV)maxV=1; maxV*=1.1;
+  var cx=W/2,cy=215,rad=150,n=data.cats.length;
+  function pt(i,frac){ var a=-Math.PI/2+i*2*Math.PI/Math.max(n,1); return {x:cx+rad*frac*Math.cos(a),y:cy+rad*frac*Math.sin(a),a:a}; }
+  var s='<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" style="max-width:780px;height:auto;display:block;font-family:inherit">';
+  [0.25,0.5,0.75,1].forEach(function(f){
+    var pts=[]; for(var i=0;i<n;i++){ var p=pt(i,f); pts.push(p.x.toFixed(1)+','+p.y.toFixed(1)); }
+    s+='<polygon points="'+pts.join(' ')+'" fill="none" stroke="#cbd5e1"/>';
+  });
+  data.cats.forEach(function(cat,i){
+    var p=pt(i,1);
+    s+='<line x1="'+cx+'" y1="'+cy+'" x2="'+p.x.toFixed(1)+'" y2="'+p.y.toFixed(1)+'" stroke="#cbd5e1"/>';
+    var lx=cx+(rad+24)*Math.cos(p.a),ly=cy+(rad+24)*Math.sin(p.a);
+    s+='<text x="'+lx.toFixed(1)+'" y="'+(ly+4)+'" font-size="11" fill="#334155" text-anchor="'+(Math.cos(p.a)>0.3?'start':(Math.cos(p.a)<-0.3?'end':'middle'))+'">'+esc(String(cat).slice(0,14))+'</text>';
+  });
+  data.series.forEach(function(ser,si){
+    var col=CHART_COLORS[si%CHART_COLORS.length],pts=[];
+    ser.values.forEach(function(v,i){ if(v==null){pts.push(pt(i,0));return;} var p=pt(i,Math.abs(v)/maxV); pts.push(p); if(chartShowValues)s+='<text x="'+p.x.toFixed(1)+'" y="'+(p.y-7).toFixed(1)+'" font-size="10" fill="#334155" text-anchor="middle">'+chartFmt(v)+'</text>'; });
+    s+='<polygon points="'+pts.map(function(p){return p.x.toFixed(1)+','+p.y.toFixed(1);}).join(' ')+'" fill="'+col+'" opacity="0.28" stroke="'+col+'" stroke-width="2"/>';
+  });
+  s+='</svg>'+chartLegendHTML(seriesLegendItems(data.series));
+  return s;
 }
 function csvEscape(v){ v=String(v); return /[";\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }
 function exportCalcCSV(){
