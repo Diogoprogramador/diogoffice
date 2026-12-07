@@ -55,9 +55,12 @@ inicial como app de verdade, veja **Instalar como app** abaixo.
 - **Online:** abra o mesmo link no Chrome, Edge ou Firefox.
 - **Como programa instalado:** no Chrome/Edge é só tocar em **📲 Instalar app grátis**
   dentro do DiogOffice — ele ganha ícone próprio e abre em tela cheia.
-- **Sem internet (baixar os arquivos):** no GitHub, botão verde **Code → Download ZIP**
-  (ou o pacote da [Release mais recente](https://github.com/Diogoprogramador/diogoffice/releases)),
-  extraia o ZIP e dê dois cliques no `index.html` — ou instale como app desktop Linux (abaixo).
+- **Sem internet (Windows):** baixe o ZIP da [Release mais recente](https://github.com/Diogoprogramador/diogoffice/releases),
+  extraia e dê dois cliques em **`DiogOffice.bat`** — ou rode o `instalar-windows.ps1`
+  no PowerShell para criar os ícones (veja a seção de instalação abaixo).
+- **Sem internet (Linux):** extraia o ZIP e rode `./instalar-desktop.sh`.
+- **Sem internet (qualquer sistema):** botão verde **Code → Download ZIP** no GitHub,
+  extraia e abra o `index.html` no navegador.
 - Ou rode um servidor local:
 
 ```bash
@@ -100,6 +103,21 @@ Isso copia o programa para `~/DiogOffice`, cria o ícone **DiogOffice** na
 (Brave/Chrome/Chromium) servida por um servidor **local** — funciona **sem
 internet**. No Windows/macOS, use o botão **Instalar app grátis** pelo Chrome
 (veja acima) ou abra direto o `index.html`.
+
+### 🪟 Windows: usar como programa no PC
+Baixe o ZIP da [Release mais recente](https://github.com/Diogoprogramador/diogoffice/releases) e extraia:
+
+- **Simples:** dois cliques em **`DiogOffice.bat`**. Se tiver Python instalado, ele sobe
+  um servidor local (porta 8765) e abre o DiogOffice como app no Chrome/Edge; sem Python,
+  abre o `index.html` direto no navegador padrão.
+- **Completo (ícones no Desktop e no Menu Iniciar):** abra o PowerShell nesta pasta e rode:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\instalar-windows.ps1
+```
+
+Isso copia o programa para `%LOCALAPPDATA%\DiogOffice` e cria o atalho **DiogOffice**
+na Área de Trabalho e no Menu Iniciar. Funciona offline depois de instalado.
 
 ## 🌍 Idiomas — Português ⇄ العربية
 
@@ -166,8 +184,11 @@ diogoffice/
 ├── manifest.webmanifest  ← nome/ícone do app instalável (PWA)
 ├── service-worker.js     ← cache para funcionar offline
 ├── icon-512.png          ← ícone do app (192 e 180 também)
-├── diogoffice-desktop.sh ← abre o app desktop (servidor local + modo app)
+├── diogoffice-desktop.sh ← abre o app desktop Linux (servidor local + modo app)
 ├── instalar-desktop.sh   ← instala no PC Linux (~/DiogOffice + ícone)
+├── DiogOffice.bat        ← abre o app desktop Windows (dois cliques)
+├── instalar-windows.ps1  ← instala no Windows (ícones Desktop/Menu Iniciar)
+├── DiogOffice.ico        ← ícone do Windows
 ├── LICENSE               ← licença MIT (grátis para todos)
 ├── README.md             ← este arquivo
 └── .gitignore
@@ -192,7 +213,8 @@ Encontrou um bug ou tem uma ideia? Abra uma **Issue** 😊
 - [ ] Recursos avançados do Calc (tabelas dinâmicas/pivot, gráficos exóticos como bolhas/superfície, macros)
 - [ ] Temas de slides prontos no Impress
 - [x] App desktop Linux instalável pelo script `instalar-desktop.sh` (offline)
-- [ ] Instaladores nativos Windows (`.exe`) e Android (`.apk`) — hoje dá para instalar como PWA pelo Chrome
+- [x] App desktop Windows pelos scripts `DiogOffice.bat` / `instalar-windows.ps1` (offline)
+- [ ] Instaladores nativos `.exe`/`.apk` (assinados) — hoje dá para instalar como PWA pelo Chrome
 
 ## 📄 Licença — grátis para todo mundo
 
