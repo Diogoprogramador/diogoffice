@@ -251,6 +251,7 @@
       <button onclick="newDoc('writer')">Novo documento <small>Ctrl+N</small></button>
       <button onclick="document.getElementById('fileOpen').click()">Abrir arquivo...</button>
       <button onclick="saveCurrent()">Salvar <small>Ctrl+S</small></button>
+      <button onclick="discardChanges()">Descartar alterações</button>
       <div class="sep"></div>
       <button onclick="exportWriter('html')">Exportar como .html</button>
       <button onclick="exportWriter('txt')">Exportar como .txt</button>
@@ -343,6 +344,7 @@
       <button onclick="newDoc('calc')">Nova planilha</button>
       <button onclick="document.getElementById('calcCsvInput').click()">Importar planilha (.csv/.xlsx)...</button>
       <button onclick="saveCurrent()">Salvar <small>Ctrl+S</small></button>
+      <button onclick="discardChanges()">Descartar alterações</button>
       <div class="sep"></div>
       <button onclick="exportCalcCSV()">Exportar como .csv</button>
       <button onclick="exportCalcJSON()">Exportar como .json</button>
@@ -426,6 +428,7 @@
     <div class="menu-item"><button>Arquivo</button><div class="dropdown">
       <button onclick="newDoc('impress')">Nova apresentação</button>
       <button onclick="saveCurrent()">Salvar <small>Ctrl+S</small></button>
+      <button onclick="discardChanges()">Descartar alterações</button>
       <div class="sep"></div>
       <button onclick="exportImpressJSON()">Exportar como .json</button>
       <button onclick="printCurrent()">Exportar para PDF / Imprimir</button>
@@ -485,6 +488,17 @@
     <span id="presentCounter">1 / 1</span>
     <button class="btn light" onclick="presentNext()">Próximo ▶</button>
     <button class="btn light" onclick="stopPresent()">✕ Encerrar (Esc)</button>
+  </div>
+</div>
+
+<div class="modal-back" id="unsavedModal">
+  <div class="modal" style="max-width:480px;text-align:center">
+    <h2 id="unsavedText">Você tem alterações não salvas. Deseja salvar antes de sair?</h2>
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px">
+      <button class="btn primary" onclick="resolveUnsaved('save')">💾 Salvar</button>
+      <button class="btn" onclick="resolveUnsaved('discard')">Não salvar</button>
+      <button class="btn" onclick="resolveUnsaved('cancel')">Cancelar</button>
+    </div>
   </div>
 </div>
 
@@ -624,6 +638,12 @@ var AR = {
   'Arraste para preencher (copiar para baixo/direita)': 'اسحب للملء (النسخ لأسفل/لليمين)',
   'Ordenar crescente (A-Z)': 'فرز تصاعدي (A-Z)', 'Ordenar decrescente (Z-A)': 'فرز تنازلي (Z-A)',
   'Copiado ✓': 'تم النسخ ✓', 'Recortado ✓': 'تم القص ✓', 'Colado ✓': 'تم اللصق ✓',
+  'Não salvar': 'بدون حفظ', 'Cancelar': 'إلغاء', 'Descartar alterações': 'تجاهل التغييرات',
+  'Você tem alterações não salvas. Deseja salvar antes de sair?': 'لديك تغييرات غير محفوظة. هل تريد الحفظ قبل المغادرة؟',
+  'Descartar as alterações não salvas?': 'تجاهل التغييرات غير المحفوظة؟',
+  'Salvar gráfico (PNG)': 'حفظ المخطط (PNG)', 'Salvar gráfico (SVG)': 'حفظ المخطط (SVG)',
+  'Não há gráfico para salvar.': 'لا يوجد مخطط لحفظه.', 'Gráfico exportado ✓': 'تم تصدير المخطط ✓',
+  'Não consegui exportar o gráfico.': 'تعذّر تصدير المخطط.',
   'Tipo de gráfico': 'نوع المخطط', 'Mostrar valores': 'إظهار القيم', 'Mostrar legenda': 'إظهار وسيلة الإيضاح',
   'Colunas agrupadas': 'أعمدة مجمّعة', 'Colunas empilhadas': 'أعمدة مكدّسة', 'Colunas 100% empilhadas': 'أعمدة مكدّسة 100%',
   'Barras agrupadas': 'أشرطة مجمّعة', 'Barras empilhadas': 'أشرطة مكدّسة', 'Barras 100% empilhadas': 'أشرطة مكدّسة 100%',
@@ -733,8 +753,13 @@ function showHelp(){ document.getElementById('helpModal').classList.add('open');
 document.getElementById('helpModal').addEventListener('click',function(e){ if(e.target===this) this.classList.remove('open'); });
 
 var autosaveTimer=null;
-function markUnsaved(mod){ var el=document.getElementById(mod+'Saved'); if(el) el.textContent=t('● alterações não salvas'); clearTimeout(autosaveTimer); autosaveTimer=setTimeout(function(){ saveCurrent(true); },1500); }
-function markSaved(mod){ var el=document.getElementById(mod+'Saved'); if(el) el.textContent=t('✓ salvo'); }
+function markUnsaved(mod){ var el=document.getElementById(mod+'Saved'); if(el) el.textContent=t('● alterações não salvas'); }
+function markSaved(mod){ var el=document.getElementById(mod+'Saved'); if(el) el.textContent=t('✓ salvo'); snapshotCurrent(); }
+function isCurrentModified(){
+  if(currentModule==='start')return false;
+  var el=document.getElementById(currentModule+'Saved');
+  return !!(el&&el.textContent.indexOf('●')>=0);
+}
 
 /* ================= Navegação / Start Center ================= */
 function showView(name){
@@ -743,7 +768,10 @@ function showView(name){
   window.scrollTo(0,0);
   if(name==='start') renderRecent();
 }
-function goHome(){ if(currentModule!=='start') saveCurrent(true); showView('start'); }
+function goHome(){
+  if(currentModule==='start'||!isCurrentModified()){ showView('start'); return Promise.resolve(true); }
+  return (async function(){ if(!(await guardUnsaved()))return false; showView('start'); return true; })();
+}
 function renderRecent(){
   var s=loadStore(); var all=[];
   ['writer','calc','impress'].forEach(function(t){ s[t].forEach(function(d){ d._type=t; all.push(d); }); });
@@ -762,18 +790,18 @@ function deleteDoc(type,id){ if(!confirm('Excluir este documento do DiogOffice?'
 function upsertDoc(type,doc){ var s=loadStore(); var i=-1; s[type].forEach(function(d,j){ if(d.id===doc.id)i=j; }); doc.updated=Date.now(); if(i>=0)s[type][i]=doc; else s[type].unshift(doc); saveStore(s); return doc; }
 
 /* ================= Criar / abrir documentos ================= */
-function newDoc(type){
+function createNewDoc(type){
   if(type==='writer') startWriter(null,t('Documento sem título'), defaultWriterHTML());
   else if(type==='calc') startCalc(null,t('Planilha sem título'), defaultCalcData(), defaultCalcStyles());
   else if(type==='impress') startImpress(null,t('Apresentação sem título'), newImpressSlides());
   markUnsaved(type);
 }
-function openDoc(type,id){
+function loadDocById(type,id){
   var s=loadStore(); var doc=null;
   s[type].forEach(function(d){ if(d.id===id)doc=d; });
   if(!doc){ toast('Documento não encontrado.'); return; }
   if(type==='writer') startWriter(doc.id, doc.name, doc.html||'');
-  else if(type==='calc') startCalc(doc.id, doc.name, doc.data||defaultCalcData(), doc.styles||{}, {merges:doc.merges||[],widths:doc.widths||{},freeze:!!doc.freeze,filter:doc.filter||null});
+  else if(type==='calc') startCalc(doc.id, doc.name, doc.data||defaultCalcData(), doc.styles||{}, {merges:doc.merges||[],widths:doc.widths||{},freeze:!!doc.freeze,filter:doc.filter||null,chart:doc.chart||null});
   else if(type==='impress') startImpress(doc.id, doc.name, doc.slides&&doc.slides.length?doc.slides:newImpressSlides());
 }
 function saveCurrent(silent){
@@ -784,13 +812,103 @@ function saveCurrent(silent){
   } else if(currentModule==='calc'){
     finishCellEdit(false);
     var n2=(document.getElementById('calcTitle').value||t('Planilha sem título')).trim()||t('Planilha sem título');
-    upsertDoc('calc',{id:calcId,type:'calc',name:n2,data:calcData,styles:calcStyles,merges:calcMerges,widths:calcWidths,freeze:calcFreeze,filter:calcFilter});
+    upsertDoc('calc',{id:calcId,type:'calc',name:n2,data:calcData,styles:calcStyles,merges:calcMerges,widths:calcWidths,freeze:calcFreeze,filter:calcFilter,chart:captureChartState()});
     markSaved('calc'); if(!silent)toast('Calc salvo ✓');
   } else if(currentModule==='impress'){
     updateCurrentSlide(true);
     var n3=(document.getElementById('impressTitle').value||t('Apresentação sem título')).trim()||t('Apresentação sem título');
     upsertDoc('impress',{id:impressId,type:'impress',name:n3,slides:slides});
     markSaved('impress'); if(!silent)toast('Impress salvo ✓');
+  }
+}
+
+/* ================= Salvar / Não salvar ================= */
+function newDoc(type){
+  if(currentModule==='start'||!isCurrentModified()){ createNewDoc(type); return Promise.resolve(true); }
+  return (async function(){ if(!(await guardUnsaved()))return false; createNewDoc(type); return true; })();
+}
+function openDoc(type,id){
+  if(currentModule==='start'||!isCurrentModified()){ loadDocById(type,id); return Promise.resolve(true); }
+  return (async function(){ if(!(await guardUnsaved()))return false; loadDocById(type,id); return true; })();
+}
+var unsavedResolve=null;
+function confirmSaveChanges(msgPt){
+  return new Promise(function(resolve){
+    if(!isCurrentModified()){ resolve('discard'); return; }
+    unsavedResolve=resolve;
+    document.getElementById('unsavedText').textContent=t(msgPt||'Você tem alterações não salvas. Deseja salvar antes de sair?');
+    document.getElementById('unsavedModal').classList.add('open');
+  });
+}
+function resolveUnsaved(choice){
+  document.getElementById('unsavedModal').classList.remove('open');
+  var r=unsavedResolve; unsavedResolve=null;
+  if(r)r(choice);
+}
+async function guardUnsaved(){
+  if(currentModule==='start'||!isCurrentModified())return true;
+  var choice=await confirmSaveChanges();
+  if(choice==='cancel')return false;
+  if(choice==='save')saveCurrent(true);
+  return true;
+}
+async function discardChanges(){
+  if(!isCurrentModified())return;
+  var choice=await confirmSaveChanges('Descartar as alterações não salvas?');
+  if(choice!=='discard')return;
+  applySnapshot();
+}
+document.getElementById('unsavedModal').addEventListener('click',function(e){ if(e.target===this)resolveUnsaved('cancel'); });
+window.addEventListener('beforeunload',function(e){ if(isCurrentModified()){ e.preventDefault(); e.returnValue=''; } });
+var savedSnapshot=null;
+function deepCloneCalc(o){ return JSON.parse(JSON.stringify(o)); }
+function captureChartState(){
+  var box=document.getElementById('chartBox');
+  var visible=!!(box&&box.style.display!=='none'&&document.querySelector('#chartSvgWrap svg'));
+  return {visible:visible,type:currentChartType,showValues:chartShowValues,showGrid:chartShowGrid,showTrend:chartShowTrend,showAxes:chartShowAxes,showLegend:chartShowLegend,legendPos:chartLegendPos,title:chartTitle,axisVal:chartAxisValTitle,axisCat:chartAxisCatTitle};
+}
+function applyChartState(st){
+  st=st||{};
+  currentChartType=st.type||'colunas';
+  chartShowValues=st.showValues!==false; chartShowGrid=st.showGrid!==false;
+  chartShowTrend=!!st.showTrend; chartShowAxes=st.showAxes!==false;
+  chartShowLegend=st.showLegend!==false; chartLegendPos=st.legendPos==='cima'?'cima':'baixo';
+  chartTitle=st.title||''; chartAxisValTitle=st.axisVal||''; chartAxisCatTitle=st.axisCat||'';
+}
+function snapshotCurrent(){
+  try{
+    if(currentModule==='writer'){
+      savedSnapshot={type:'writer',id:writerId,name:document.getElementById('writerTitle').value,html:document.getElementById('writerPage').innerHTML};
+    } else if(currentModule==='calc'){
+      savedSnapshot={type:'calc',id:calcId,name:document.getElementById('calcTitle').value,data:deepCloneCalc(calcData),styles:deepCloneCalc(calcStyles),merges:deepCloneCalc(calcMerges),widths:deepCloneCalc(calcWidths),freeze:calcFreeze,filter:deepCloneCalc(calcFilter),chart:captureChartState()};
+    } else if(currentModule==='impress'){
+      savedSnapshot={type:'impress',id:impressId,name:document.getElementById('impressTitle').value,slides:deepCloneCalc(slides)};
+    }
+  }catch(e){}
+}
+function applySnapshot(){
+  var s=savedSnapshot; if(!s)return;
+  if(s.type==='writer'){
+    writerId=s.id;
+    document.getElementById('writerTitle').value=s.name;
+    document.getElementById('writerPage').innerHTML=s.html;
+    updateWriterStats(); markSaved('writer');
+  } else if(s.type==='calc'){
+    calcId=s.id; calcData=deepCloneCalc(s.data); calcStyles=deepCloneCalc(s.styles||{});
+    calcMerges=deepCloneCalc(s.merges||[]); calcWidths=deepCloneCalc(s.widths||{});
+    calcFreeze=!!s.freeze; calcFilter=deepCloneCalc(s.filter||null);
+    document.getElementById('calcTitle').value=s.name;
+    applyChartState(s.chart);
+    calcSelected={r:0,c:0}; calcAnchor={r:0,c:0}; calcRange={r1:0,c1:0,r2:0,c2:0};
+    renderCalc(); syncCalcToggles();
+    var box=document.getElementById('chartBox');
+    if(s.chart&&s.chart.visible&&getChartData())drawChart(); else { box.style.display='none'; box.innerHTML=''; }
+    markSaved('calc');
+  } else if(s.type==='impress'){
+    impressId=s.id; slides=deepCloneCalc(s.slides);
+    currentSlide=Math.min(currentSlide,Math.max(slides.length-1,0));
+    document.getElementById('impressTitle').value=s.name;
+    renderSlides(); renderSlide(); markSaved('impress');
   }
 }
 
@@ -860,11 +978,14 @@ function startCalc(id,name,data,styles,extra){
   calcId=id||uid(); calcData=data&&data.length?data:defaultCalcData(); calcStyles=styles||{};
   extra=extra||{};
   calcMerges=extra.merges||[]; calcWidths=extra.widths||{}; calcFreeze=!!extra.freeze; calcFilter=extra.filter||null;
+  applyChartState(extra.chart);
   var cols=calcData[0]?calcData[0].length:7;
   calcData.forEach(function(row){ while(row.length<cols)row.push(''); });
   document.getElementById('calcTitle').value=name||t('Planilha sem título');
   document.getElementById('chartBox').style.display='none';
-  calcSelected={r:0,c:0}; calcAnchor={r:0,c:0}; calcRange={r1:0,c1:0,r2:0,c2:0}; calcDrag=null; showView('calc'); renderCalc(); syncCalcToggles(); markSaved('calc');
+  calcSelected={r:0,c:0}; calcAnchor={r:0,c:0}; calcRange={r1:0,c1:0,r2:0,c2:0}; calcDrag=null; showView('calc'); renderCalc(); syncCalcToggles();
+  if(extra.chart&&extra.chart.visible&&getChartData())drawChart();
+  markSaved('calc');
 }
 function colName(i){ var s=''; i++; while(i>0){ var m=(i-1)%26; s=String.fromCharCode(65+m)+s; i=Math.floor((i-1)/26); } return s; }
 function colIdx(name){ var n=0; for(var i=0;i<name.length;i++) n=n*26+(name.charCodeAt(i)-64); return n-1; }
@@ -1355,22 +1476,25 @@ function drawChart(){
   var inpSt='border:1px solid #d1d5db;border-radius:8px;padding:7px 9px;font-size:14px';
   box.innerHTML='<h3>📊 '+esc(t('Tipo de gráfico'))+': '+esc(document.getElementById('calcTitle').value)+'</h3>'
     +'<div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-bottom:10px;font-size:14px">'
-    +'<select id="chartTypeSel" onchange="currentChartType=this.value;renderChartSVG()" style="'+inpSt+'">'+opts+'</select>'
-    +'<label><input type="checkbox" '+(chartShowValues?'checked ':'')+'onchange="chartShowValues=this.checked;renderChartSVG()"> '+esc(t('Mostrar valores'))+'</label>'
-    +'<label><input type="checkbox" '+(chartShowGrid?'checked ':'')+'onchange="chartShowGrid=this.checked;renderChartSVG()"> '+esc(t('Linhas de grade (valores)'))+'</label>'
-    +'<label><input type="checkbox" '+(chartShowTrend?'checked ':'')+'onchange="chartShowTrend=this.checked;renderChartSVG()"> '+esc(t('Linha de tendência'))+'</label>'
-    +'<label><input type="checkbox" '+(chartShowAxes?'checked ':'')+'onchange="chartShowAxes=this.checked;renderChartSVG()"> '+esc(t('Eixos'))+'</label>'
-    +'<select onchange="chartLegendPos=this.value;renderChartSVG()" style="'+inpSt+'"><option value="baixo"'+(chartLegendPos==='baixo'?' selected':'')+'>'+esc(t('Legenda embaixo'))+'</option><option value="cima"'+(chartLegendPos==='cima'?' selected':'')+'>'+esc(t('Legenda em cima'))+'</option></select>'
-    +'<label><input type="checkbox" '+(chartShowLegend?'checked ':'')+'onchange="chartShowLegend=this.checked;renderChartSVG()"> '+esc(t('Mostrar legenda'))+'</label>'
-    +'<button class="btn" onclick="document.getElementById(\'chartBox\').style.display=\'none\'">'+esc(t('Fechar gráfico'))+'</button></div>'
+    +'<select id="chartTypeSel" onchange="currentChartType=this.value;markUnsaved(\'calc\');renderChartSVG()" style="'+inpSt+'">'+opts+'</select>'
+    +'<label><input type="checkbox" '+(chartShowValues?'checked ':'')+'onchange="chartShowValues=this.checked;markUnsaved(\'calc\');renderChartSVG()"> '+esc(t('Mostrar valores'))+'</label>'
+    +'<label><input type="checkbox" '+(chartShowGrid?'checked ':'')+'onchange="chartShowGrid=this.checked;markUnsaved(\'calc\');renderChartSVG()"> '+esc(t('Linhas de grade (valores)'))+'</label>'
+    +'<label><input type="checkbox" '+(chartShowTrend?'checked ':'')+'onchange="chartShowTrend=this.checked;markUnsaved(\'calc\');renderChartSVG()"> '+esc(t('Linha de tendência'))+'</label>'
+    +'<label><input type="checkbox" '+(chartShowAxes?'checked ':'')+'onchange="chartShowAxes=this.checked;markUnsaved(\'calc\');renderChartSVG()"> '+esc(t('Eixos'))+'</label>'
+    +'<select onchange="chartLegendPos=this.value;markUnsaved(\'calc\');renderChartSVG()" style="'+inpSt+'"><option value="baixo"'+(chartLegendPos==='baixo'?' selected':'')+'>'+esc(t('Legenda embaixo'))+'</option><option value="cima"'+(chartLegendPos==='cima'?' selected':'')+'>'+esc(t('Legenda em cima'))+'</option></select>'
+    +'<label><input type="checkbox" '+(chartShowLegend?'checked ':'')+'onchange="chartShowLegend=this.checked;markUnsaved(\'calc\');renderChartSVG()"> '+esc(t('Mostrar legenda'))+'</label>'
+    +'<button class="btn" onclick="hideChart()">'+esc(t('Fechar gráfico'))+'</button>'
+    +'<button class="btn" onclick="exportChartPNG()">'+esc(t('Salvar gráfico (PNG)'))+'</button>'
+    +'<button class="btn" onclick="exportChartSVG()">'+esc(t('Salvar gráfico (SVG)'))+'</button></div>'
     +'<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px">'
-    +'<input type="text" placeholder="'+esc(t('Título do gráfico'))+'" value="'+esc(chartTitle)+'" onchange="chartTitle=this.value;renderChartSVG()" style="'+inpSt+'">'
-    +'<input type="text" placeholder="'+esc(t('Título do eixo de valores'))+'" value="'+esc(chartAxisValTitle)+'" onchange="chartAxisValTitle=this.value;renderChartSVG()" style="'+inpSt+'">'
-    +'<input type="text" placeholder="'+esc(t('Título do eixo de categorias'))+'" value="'+esc(chartAxisCatTitle)+'" onchange="chartAxisCatTitle=this.value;renderChartSVG()" style="'+inpSt+'">'
+    +'<input type="text" placeholder="'+esc(t('Título do gráfico'))+'" value="'+esc(chartTitle)+'" onchange="chartTitle=this.value;markUnsaved(\'calc\');renderChartSVG()" style="'+inpSt+'">'
+    +'<input type="text" placeholder="'+esc(t('Título do eixo de valores'))+'" value="'+esc(chartAxisValTitle)+'" onchange="chartAxisValTitle=this.value;markUnsaved(\'calc\');renderChartSVG()" style="'+inpSt+'">'
+    +'<input type="text" placeholder="'+esc(t('Título do eixo de categorias'))+'" value="'+esc(chartAxisCatTitle)+'" onchange="chartAxisCatTitle=this.value;markUnsaved(\'calc\');renderChartSVG()" style="'+inpSt+'">'
     +'</div>'
     +'<div id="chartSvgWrap"></div>';
   box.style.display='block';
   renderChartSVG(data);
+  markUnsaved('calc');
   if(box.scrollIntoView)box.scrollIntoView({behavior:'smooth'});
 }
 function renderChartSVG(dataOpt){
@@ -1391,6 +1515,43 @@ function chartTrendLine(pts){
   var den=n*sxx-sx*sx; if(!den)return null;
   var slope=(n*sxy-sx*sy)/den, inter=(sy-slope*sx)/n;
   return function(x){ return slope*x+inter; };
+}
+function hideChart(){ document.getElementById('chartBox').style.display='none'; markUnsaved('calc'); }
+function chartSVGString(){
+  var svg=document.querySelector('#chartSvgWrap svg'); if(!svg)return null;
+  var clone=svg.cloneNode(true);
+  clone.setAttribute('xmlns','http://www.w3.org/2000/svg');
+  clone.setAttribute('width','1560'); clone.setAttribute('height','860');
+  return new XMLSerializer().serializeToString(clone);
+}
+function exportChartSVG(){
+  var str=chartSVGString();
+  if(!str){ toast('Não há gráfico para salvar.'); return; }
+  download('grafico.svg',str,'image/svg+xml;charset=utf-8');
+  toast('Gráfico exportado ✓');
+}
+function exportChartPNG(){
+  var str=chartSVGString();
+  if(!str){ toast('Não há gráfico para salvar.'); return; }
+  var blob=new Blob([str],{type:'image/svg+xml;charset=utf-8'});
+  var url=URL.createObjectURL(blob), img=new Image();
+  img.onload=function(){
+    var canvas=document.createElement('canvas'); canvas.width=1560; canvas.height=860;
+    var ctx=canvas.getContext('2d');
+    ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,1560,860);
+    ctx.drawImage(img,0,0,1560,860);
+    URL.revokeObjectURL(url);
+    if(canvas.toBlob)canvas.toBlob(function(b){
+      if(!b){ toast('Não consegui exportar o gráfico.'); return; }
+      var a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='grafico.png';
+      document.body.appendChild(a); a.click();
+      setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },300);
+      toast('Gráfico exportado ✓');
+    },'image/png');
+    else toast('Não consegui exportar o gráfico.');
+  };
+  img.onerror=function(){ URL.revokeObjectURL(url); toast('Não consegui exportar o gráfico.'); };
+  img.src=url;
 }
 function buildChartSVG(type,data){
   var W=780,H=430;

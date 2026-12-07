@@ -89,6 +89,13 @@ O padrão é **Português (Brasil)**. No topo da tela inicial e de cada editor
 Salvar (`Ctrl+S`) guarda o documento **no seu navegador** (`localStorage`) —
 ele aparece depois em **Documentos recentes** na tela inicial.
 
+Nada é salvo sozinho: você escolhe. Se tentar sair, abrir outro documento ou
+criar um novo com alterações não salvas, o DiogOffice pergunta
+**Salvar / Não salvar / Cancelar** — e pelo menu **Arquivo → Descartar alterações**
+você volta para a última versão salva. O gráfico criado na planilha é salvo
+junto com ela e reaparece ao reabrir; também pode exportá-lo como imagem
+(**Salvar gráfico (PNG)** ou **(SVG)** nos controles do gráfico).
+
 Para guardar uma cópia ou compartilhar, exporte o arquivo:
 Writer `.html`/`.txt`, Calc `.csv`, Impress `.json`, e PDF pela impressão.
 
