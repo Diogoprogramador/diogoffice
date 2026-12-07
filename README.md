@@ -27,7 +27,10 @@ Tela inicial (Start Center) igual à do LibreOffice, com 3 módulos:
 - Barra de fórmulas (`fx`), navegação por setas, Enter edita, Del limpa
 - Fórmulas em português: `=SOMA(B2:B4)`, `=MÉDIA(...)`, `=MÁX(...)`, `=MÍN(...)`
 - Contas como `=B2/$B$5` e `=A1*2` (o `$` funciona como endereço fixo)
-- Botão `%`, negrito e cor de fundo por célula
+- Botão `%`, negrito e cor de fundo por célula — ou pelo intervalo selecionado
+- **Arrastar o mouse seleciona um intervalo** (a barra de status mostra soma, média e contagem)
+- **Arrastar o quadradinho verde** no canto da seleção **preenche para baixo/direita**, ajustando as referências das fórmulas (ex.: `=B2*2` → `=B3*2`)
+- `Ctrl+C` / `Ctrl+X` / `Ctrl+V` copiar, recortar e colar intervalos · `Shift`+setas seleciona · `Delete` limpa a seleção · botões **A→Z / Z→A** ordenam o intervalo
 - Gráfico de barras (coluna A = rótulo, coluna B = valor)
 - Importa `.csv` e planilhas **`.xlsx`** do Excel/LibreOffice (primeira planilha, com valores, textos e fórmulas simples) e exporta `.csv`
 
@@ -126,6 +129,7 @@ Encontrou um bug ou tem uma ideia? Abra uma **Issue** 😊
 - [ ] Salvar nos formatos `.xlsx`/`.docx`/`.odt`/`.pptx` e importar `.docx`/`.odt`/`.pptx`
 - [ ] Instalar como app (PWA) com ícone na área de trabalho
 - [ ] Mais gráficos no Calc (pizza, linhas)
+- [ ] Recursos avançados do Calc (tabelas dinâmicas/pivot, mais tipos de gráfico, macros)
 - [ ] Temas de slides prontos no Impress
 - [ ] Ícone e instaladores para Windows/Linux
 

@@ -114,9 +114,12 @@
   .calc-table{border-collapse:collapse;background:#fff;box-shadow:0 4px 18px rgba(0,0,0,.08)}
   .calc-table th{background:#e8eef3;color:#334155;font-size:12px;padding:7px 10px;border:1px solid #cbd5e1;position:sticky;top:0;z-index:2;min-width:34px}
   .calc-table th.rowhead{left:0;position:sticky;z-index:3}
-  .calc-table td.cell{border:1px solid #dbe2ea;min-width:130px;max-width:260px;padding:7px 10px;font-size:14px;outline:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:34px}
+  .calc-table td.cell{border:1px solid #dbe2ea;min-width:130px;max-width:260px;padding:7px 10px;font-size:14px;outline:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:34px;position:relative;user-select:none;-webkit-user-select:none;cursor:cell}
   .calc-table td.cell:hover{background:#f0fdf4}
-  .calc-table td.cell.selected{outline:3px solid var(--calc2);outline-offset:-3px;background:#ecfdf5}
+  .calc-table td.cell.selected{outline:3px solid var(--calc2);outline-offset:-3px;background:#a7f3d0}
+  .calc-table td.cell.in-range{background:#d1fae5}
+  .calc-table td.cell.fill-preview{background:#ffedd5!important}
+  .fill-handle{position:absolute;right:0;bottom:0;width:11px;height:11px;background:#16a34a;border:1px solid #fff;cursor:crosshair;z-index:6}
   .calc-table td.cell input{width:100%;border:none;outline:none;font:inherit;background:#fff}
   .chart-box{max-width:760px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px;margin:16px auto}
   .chart-box h3{margin-bottom:16px}
@@ -371,6 +374,8 @@
     <button class="tbtn" title="Negrito da célula" onclick="toggleCellBold()"><b>N</b></button>
     <button class="tbtn wide" title="Formatar como porcentagem" onclick="toggleCellPct()">%</button>
     <input type="color" value="#fef9c3" onchange="setCellBg(this.value)" title="Cor de fundo da célula">
+    <button class="tbtn wide" title="Ordenar crescente (A-Z)" onclick="sortCalcRange(1)">A→Z</button>
+    <button class="tbtn wide" title="Ordenar decrescente (Z-A)" onclick="sortCalcRange(-1)">Z→A</button>
     <span class="tsep"></span>
     <button class="tbtn wide" onclick="addCalcRow()">+ Linha</button>
     <button class="tbtn wide" onclick="addCalcCol()">+ Coluna</button>
@@ -590,6 +595,10 @@ var AR = {
   'Gráfico precisa de rótulos na coluna A e números com fórmula na coluna B (veja o exemplo).': 'يحتاج المخطط إلى تسميات في العمود A وأرقام بصيغة في العمود B (انظر المثال).',
   '📊 Gráfico de barras — DiogOffice Calc': '📊 مخطط أعمدة — DiogOffice Calc', 'Fechar gráfico': 'إغلاق المخطط',
   'Soma das constantes:': 'مجموع الثوابت:', 'Slide': 'شريحة', 'de': 'من',
+  'Soma:': 'المجموع:', 'Média:': 'المتوسط:', 'Contagem:': 'العدد:',
+  'Arraste para preencher (copiar para baixo/direita)': 'اسحب للملء (النسخ لأسفل/لليمين)',
+  'Ordenar crescente (A-Z)': 'فرز تصاعدي (A-Z)', 'Ordenar decrescente (Z-A)': 'فرز تنازلي (Z-A)',
+  'Copiado ✓': 'تم النسخ ✓', 'Recortado ✓': 'تم القص ✓', 'Colado ✓': 'تم اللصق ✓',
   'A apresentação precisa de pelo menos 1 slide.': 'يحتاج العرض إلى شريحة واحدة على الأقل.', 'Excluir este slide?': 'حذف هذه الشريحة؟',
   'Clique aqui e digite o conteúdo do slide.': 'اضغط هنا واكتب محتوى الشريحة.', 'Clique aqui e digite...': 'اضغط هنا واكتب...',
   'Não consegui abrir este arquivo.': 'تعذّر فتح هذا الملف.', 'Arquivo .json não reconhecido como documento DiogOffice.': 'ملف .json غير معروف كمستند DiogOffice.',
@@ -803,6 +812,7 @@ document.getElementById('writerImgInput').addEventListener('change',function(){
 
 /* ================= CALC ================= */
 var calcId=null, calcData=[], calcStyles={}, calcSelected={r:0,c:0}, editingCell=null;
+var calcAnchor={r:0,c:0}, calcRange={r1:0,c1:0,r2:0,c2:0}, calcDrag=null, suppressCalcClick=false, calcClipboard=null;
 function defaultCalcData(){
   var d=currentLang==='ar' ? [['الحالة','الكمية','النسبة المئوية'],['الناجحون','18','=B2/$B$5'],['الاستدراك','5','=B3/$B$5'],['الراسبون','2','=B4/$B$5'],['المجموع','=SOMA(B2:B4)','=SOMA(C2:C4)']] : [['Situação','Quantidade','Porcentagem'],['Aprovados','18','=B2/$B$5'],['Recuperação','5','=B3/$B$5'],['Reprovados','2','=B4/$B$5'],['Total','=SOMA(B2:B4)','=SOMA(C2:C4)']];
   var rows=18, cols=7;
@@ -819,7 +829,7 @@ function startCalc(id,name,data,styles){
   calcData.forEach(function(row){ while(row.length<cols)row.push(''); });
   document.getElementById('calcTitle').value=name||t('Planilha sem título');
   document.getElementById('chartBox').style.display='none';
-  calcSelected={r:0,c:0}; showView('calc'); renderCalc(); markSaved('calc');
+  calcSelected={r:0,c:0}; calcAnchor={r:0,c:0}; calcRange={r1:0,c1:0,r2:0,c2:0}; calcDrag=null; showView('calc'); renderCalc(); markSaved('calc');
 }
 function colName(i){ var s=''; i++; while(i>0){ var m=(i-1)%26; s=String.fromCharCode(65+m)+s; i=Math.floor((i-1)/26); } return s; }
 function colIdx(name){ var n=0; for(var i=0;i<name.length;i++) n=n*26+(name.charCodeAt(i)-64); return n-1; }
@@ -891,44 +901,94 @@ function renderCalc(){
       var st=calcStyles[styleKey(r,cc)]||{}; var style='';
       if(st.bold)style+='font-weight:800;'; if(st.bg)style+='background:'+st.bg+';';
       var sel=(r===calcSelected.r&&cc===calcSelected.c)?' selected':'';
-      html+='<td class="cell'+sel+'" tabindex="0" data-r="'+r+'" data-c="'+cc+'" style="'+style+'" title="'+esc(colName(cc)+(r+1))+'">'+esc(displayCell(r,cc))+'</td>';
+      var inR=(!sel&&r>=calcRange.r1&&r<=calcRange.r2&&cc>=calcRange.c1&&cc<=calcRange.c2)?' in-range':'';
+      var handle=(r===calcRange.r2&&cc===calcRange.c2)?'<span class="fill-handle" title="'+esc(t('Arraste para preencher (copiar para baixo/direita)'))+'"></span>':'';
+      html+='<td class="cell'+sel+inR+'" tabindex="0" data-r="'+r+'" data-c="'+cc+'" style="'+style+'" title="'+esc(colName(cc)+(r+1))+'">'+esc(displayCell(r,cc))+handle+'</td>';
     }
     html+='</tr>';
   }
   table.innerHTML=html;
   Array.prototype.forEach.call(table.querySelectorAll('td.cell'),function(td){
-    td.addEventListener('click',function(){ selectCell(+td.dataset.r,+td.dataset.c,false); });
+    td.addEventListener('click',function(){ if(suppressCalcClick){ suppressCalcClick=false; return; } selectCell(+td.dataset.r,+td.dataset.c,false); });
+    td.addEventListener('mousedown',function(){ if(editingCell)return; calcDrag={mode:'select'}; calcAnchor={r:+td.dataset.r,c:+td.dataset.c}; selectRangeTo(+td.dataset.r,+td.dataset.c); });
+    td.addEventListener('mouseenter',function(){
+      if(!calcDrag||editingCell)return;
+      if(calcDrag.mode==='select')selectRangeTo(+td.dataset.r,+td.dataset.c);
+      else if(calcDrag.mode==='fill')previewFill(+td.dataset.r,+td.dataset.c);
+    });
     td.addEventListener('dblclick',function(){ editCell(+td.dataset.r,+td.dataset.c); });
     td.addEventListener('keydown',calcCellKey);
   });
+  var fh=table.querySelector('.fill-handle');
+  if(fh)fh.addEventListener('mousedown',function(e){ e.stopPropagation(); e.preventDefault(); calcDrag={mode:'fill',r1:calcRange.r1,c1:calcRange.c1,r2:calcRange.r2,c2:calcRange.c2}; });
   updateCalcStatus();
 }
 function calcCellKey(e){
   var r=+this.dataset.r, c=+this.dataset.c;
-  if(e.key==='ArrowDown'){e.preventDefault();selectCell(Math.min(r+1,calcData.length-1),c,true);}
+  if(e.shiftKey&&/^Arrow/.test(e.key)){
+    e.preventDefault();
+    var nr=r,nc=c,maxC2=(calcData[0]||[]).length-1;
+    if(e.key==='ArrowDown')nr=Math.min(r+1,calcData.length-1);
+    else if(e.key==='ArrowUp')nr=Math.max(r-1,0);
+    else if(e.key==='ArrowRight')nc=Math.min(c+1,maxC2);
+    else if(e.key==='ArrowLeft')nc=Math.max(c-1,0);
+    selectRangeTo(nr,nc); var tdS=cellEl(nr,nc); if(tdS)tdS.focus();
+  }
+  else if(e.key==='ArrowDown'){e.preventDefault();selectCell(Math.min(r+1,calcData.length-1),c,true);}
   else if(e.key==='ArrowUp'){e.preventDefault();selectCell(Math.max(r-1,0),c,true);}
   else if(e.key==='ArrowRight'){e.preventDefault();selectCell(r,Math.min(c+1,(calcData[0]||[]).length-1),true);}
   else if(e.key==='ArrowLeft'){e.preventDefault();selectCell(r,Math.max(c-1,0),true);}
   else if(e.key==='Enter'){e.preventDefault();editCell(r,c);}
   else if(e.key==='Tab'){e.preventDefault();var cols=(calcData[0]||[]).length; if(c+1<cols)selectCell(r,c+1,true); else if(r+1<calcData.length)selectCell(r+1,0,true);}
-  else if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();calcData[r][c]='';renderCalc();var td=cellEl(calcSelected.r,calcSelected.c);if(td)td.focus();markUnsaved('calc');}
+  else if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();forEachRangeCell(function(rr,cc){ calcData[rr][cc]=''; });renderCalc();var td=cellEl(calcSelected.r,calcSelected.c);if(td)td.focus();markUnsaved('calc');}
   else if(e.key.length===1){e.preventDefault();editCell(r,c,e.key);}
 }
 function cellEl(r,c){ return document.querySelector('#calcTable td.cell[data-r="'+r+'"][data-c="'+c+'"]'); }
+function normalizeCalcRange(aR,aC,bR,bC){ return {r1:Math.min(aR,bR),c1:Math.min(aC,bC),r2:Math.max(aR,bR),c2:Math.max(aC,bC)}; }
+function forEachRangeCell(cb){ for(var r=calcRange.r1;r<=calcRange.r2;r++)for(var c=calcRange.c1;c<=calcRange.c2;c++)cb(r,c); }
+function applySelectionClasses(){
+  Array.prototype.forEach.call(document.querySelectorAll('#calcTable td.cell'),function(td){
+    var rr=+td.dataset.r,cc=+td.dataset.c;
+    var isSel=(rr===calcSelected.r&&cc===calcSelected.c);
+    td.classList.toggle('selected',isSel);
+    td.classList.toggle('in-range',!isSel&&rr>=calcRange.r1&&rr<=calcRange.r2&&cc>=calcRange.c1&&cc<=calcRange.c2);
+  });
+  var br=cellEl(calcRange.r2,calcRange.c2), h=document.querySelector('.fill-handle');
+  if(br&&h&&h.parentElement!==br)br.appendChild(h);
+}
 function selectCell(r,c,focus){
-  calcSelected={r:r,c:c};
-  Array.prototype.forEach.call(document.querySelectorAll('#calcTable td.cell'),function(td){ td.classList.toggle('selected',+td.dataset.r===r&&+td.dataset.c===c); });
+  calcSelected={r:r,c:c}; calcAnchor={r:r,c:c}; calcRange={r1:r,c1:c,r2:r,c2:c};
   document.getElementById('cellRefLabel').textContent=colName(c)+(r+1);
   document.getElementById('fxInput').value=getRaw(r,c);
+  applySelectionClasses();
   updateCalcStatus();
   if(focus){ var td=cellEl(r,c); if(td)td.focus(); }
+}
+function selectRangeTo(r,c){
+  calcSelected={r:r,c:c};
+  calcRange=normalizeCalcRange(calcAnchor.r,calcAnchor.c,r,c);
+  document.getElementById('cellRefLabel').textContent=colName(c)+(r+1);
+  document.getElementById('fxInput').value=getRaw(r,c);
+  applySelectionClasses();
+  updateCalcStatus();
+}
+function adjustFormula(raw,dRow,dCol){
+  if(!raw||raw.charAt(0)!=='=')return raw;
+  return raw.replace(/(\$?)([A-Z]+)(\$?)(\d+)/gi,function(m,dc,col,dr,row,offset,str){
+    if(str.charAt(offset+m.length)==='(')return m;
+    var nc=colIdx(col.toUpperCase()),nr=parseInt(row,10)-1;
+    if(!dc)nc+=dCol;
+    if(!dr)nr+=dRow;
+    if(nc<0||nr<0)return '#REF!';
+    return dc+colName(nc)+dr+(nr+1);
+  });
 }
 function updateCalcStatus(){
   document.getElementById('statusCell').textContent=colName(calcSelected.c)+(calcSelected.r+1);
   document.getElementById('statusValue').textContent=displayCell(calcSelected.r,calcSelected.c)||'—';
   var found=0,sum=0;
-  for(var r=0;r<calcData.length;r++)for(var c=0;c<(calcData[r]||[]).length;c++){ var raw=getRaw(r,c); if(raw===''||raw.charAt(0)==='=')continue; var n=parseFloat(raw.replace(',','.')); if(!isNaN(n)){found++;sum+=n;} }
-  document.getElementById('statusSum').textContent=found?(t('Soma das constantes:')+' '+(Math.round(sum*100)/100)):'';
+  forEachRangeCell(function(r,c){ var v=computeCell(r,c,new Set()); if(typeof v==='number'){ found++; sum+=v; } });
+  document.getElementById('statusSum').textContent=found?(t('Soma:')+' '+(Math.round(sum*100)/100)+' · '+t('Média:')+' '+(Math.round(sum/found*100)/100)+' · '+t('Contagem:')+' '+found):'';
 }
 function editCell(r,c,initial){
   if(editingCell)return;
@@ -954,7 +1014,81 @@ document.getElementById('fxInput').addEventListener('keydown',function(e){
   if(e.key==='Enter'){ e.preventDefault(); var r=calcSelected.r,c=calcSelected.c; calcData[r][c]=this.value; renderCalc(); markUnsaved('calc'); selectCell(r,c,true); }
 });
 document.getElementById('fxInput').addEventListener('focus',function(){ this.select(); });
-function clearSelectedCell(){ calcData[calcSelected.r][calcSelected.c]=''; renderCalc(); markUnsaved('calc'); }
+document.addEventListener('mouseup',function(){ endCalcDrag(); });
+function previewFill(r,c){
+  if(!calcDrag)return;
+  calcDrag.hoverR=r; calcDrag.hoverC=c;
+  calcDrag.target={r1:Math.min(calcDrag.r1,r),c1:Math.min(calcDrag.c1,c),r2:Math.max(calcDrag.r2,r),c2:Math.max(calcDrag.c2,c)};
+  Array.prototype.forEach.call(document.querySelectorAll('#calcTable td.cell.fill-preview'),function(td){ td.classList.remove('fill-preview'); });
+  for(var rr=calcDrag.target.r1;rr<=calcDrag.target.r2;rr++)for(var cc=calcDrag.target.c1;cc<=calcDrag.target.c2;cc++){
+    if(rr>=calcDrag.r1&&rr<=calcDrag.r2&&cc>=calcDrag.c1&&cc<=calcDrag.c2)continue;
+    var td=cellEl(rr,cc); if(td)td.classList.add('fill-preview');
+  }
+}
+function applyFillDrag(drag){
+  var t=drag.target; if(!t)return;
+  var srcH=drag.r2-drag.r1+1, srcW=drag.c2-drag.c1+1;
+  for(var r=t.r1;r<=t.r2;r++)for(var c=t.c1;c<=t.c2;c++){
+    if(r>=drag.r1&&r<=drag.r2&&c>=drag.c1&&c<=drag.c2)continue;
+    var sr=drag.r1+(((r-drag.r1)%srcH)+srcH)%srcH;
+    var sc=drag.c1+(((c-drag.c1)%srcW)+srcW)%srcW;
+    calcData[r][c]=adjustFormula(getRaw(sr,sc),r-sr,c-sc);
+    var sk=styleKey(sr,sc);
+    if(calcStyles[sk])calcStyles[styleKey(r,c)]=JSON.parse(JSON.stringify(calcStyles[sk]));
+    else delete calcStyles[styleKey(r,c)];
+  }
+  calcAnchor={r:drag.r1,c:drag.c1};
+  calcSelected={r:(drag.hoverR!=null?drag.hoverR:t.r2),c:(drag.hoverC!=null?drag.hoverC:t.c2)};
+  calcRange={r1:t.r1,c1:t.c1,r2:t.r2,c2:t.c2};
+  renderCalc(); markUnsaved('calc');
+}
+function endCalcDrag(){
+  if(!calcDrag)return;
+  var drag=calcDrag; calcDrag=null;
+  Array.prototype.forEach.call(document.querySelectorAll('#calcTable td.cell.fill-preview'),function(td){ td.classList.remove('fill-preview'); });
+  if(drag.mode==='select'){
+    if(calcRange.r1!==calcRange.r2||calcRange.c1!==calcRange.c2)suppressCalcClick=true;
+    return;
+  }
+  if(drag.mode==='fill'&&drag.target)applyFillDrag(drag);
+}
+function clearSelectedCell(){ forEachRangeCell(function(r,c){ calcData[r][c]=''; }); renderCalc(); markUnsaved('calc'); }
+function copyCalcRange(cut){
+  var rows=[],styles=[];
+  for(var r=calcRange.r1;r<=calcRange.r2;r++){
+    var row=[],srow=[];
+    for(var c=calcRange.c1;c<=calcRange.c2;c++){
+      row.push(getRaw(r,c));
+      var st=calcStyles[styleKey(r,c)];
+      srow.push(st?JSON.parse(JSON.stringify(st)):null);
+    }
+    rows.push(row); styles.push(srow);
+  }
+  calcClipboard={rows:rows,styles:styles,cut:!!cut,r1:calcRange.r1,c1:calcRange.c1};
+  toast(cut?'Recortado ✓':'Copiado ✓');
+}
+function pasteCalcRange(){
+  if(!calcClipboard||editingCell)return;
+  var clip=calcClipboard, destR=calcRange.r1, destC=calcRange.c1;
+  var h=clip.rows.length, w=h?clip.rows[0].length:0;
+  if(clip.cut){
+    for(var r=clip.r1;r<clip.r1+h;r++)for(var c=clip.c1;c<clip.c1+w;c++){ if(calcData[r])calcData[r][c]=''; delete calcStyles[styleKey(r,c)]; }
+  }
+  var needR=destR+h, needC=destC+w;
+  var colsNow=calcData.reduce(function(m,row){ return Math.max(m,row.length); },0);
+  var targetCols=Math.max(colsNow,needC);
+  while(calcData.length<needR){ var nr=[]; for(var i=0;i<targetCols;i++)nr.push(''); calcData.push(nr); }
+  calcData.forEach(function(row){ while(row.length<targetCols)row.push(''); });
+  for(var i=0;i<h;i++)for(var j=0;j<w;j++){
+    calcData[destR+i][destC+j]=adjustFormula(clip.rows[i][j],destR-clip.r1,destC-clip.c1);
+    var k=styleKey(destR+i,destC+j);
+    if(clip.styles[i][j])calcStyles[k]=JSON.parse(JSON.stringify(clip.styles[i][j])); else delete calcStyles[k];
+  }
+  if(clip.cut)calcClipboard=null;
+  calcAnchor={r:destR,c:destC}; calcSelected={r:destR+h-1,c:destC+w-1}; calcRange={r1:destR,c1:destC,r2:destR+h-1,c2:destC+w-1};
+  renderCalc(); markUnsaved('calc'); toast('Colado ✓');
+  var td=cellEl(calcSelected.r,calcSelected.c); if(td)td.focus();
+}
 function clearCalcAll(){ if(!confirm('Limpar todas as células da planilha?'))return; calcData=calcData.map(function(row){return row.map(function(){return '';});}); calcStyles={}; renderCalc(); markUnsaved('calc'); toast('Planilha limpa.'); }
 function addCalcRow(){ var cols=calcData[0]?calcData[0].length:7; var row=[]; for(var i=0;i<cols;i++)row.push(''); calcData.push(row); renderCalc(); markUnsaved('calc'); }
 function addCalcCol(){ calcData.forEach(function(row){row.push('');}); renderCalc(); markUnsaved('calc'); }
@@ -966,9 +1100,38 @@ function insertCalcFunction(fn){
   calcData[calcSelected.r][calcSelected.c]=formula; renderCalc(); markUnsaved('calc');
   toast(t('Inserido')+' '+formula+' — '+t('edite o intervalo na barra de fórmulas (fx).'));
 }
-function toggleCellBold(){ var k=styleKey(calcSelected.r,calcSelected.c); calcStyles[k]=calcStyles[k]||{}; calcStyles[k].bold=!calcStyles[k].bold; renderCalc(); markUnsaved('calc'); }
-function toggleCellPct(){ var k=styleKey(calcSelected.r,calcSelected.c); calcStyles[k]=calcStyles[k]||{}; calcStyles[k].pct=!calcStyles[k].pct; renderCalc(); markUnsaved('calc'); }
-function setCellBg(color){ var k=styleKey(calcSelected.r,calcSelected.c); calcStyles[k]=calcStyles[k]||{}; calcStyles[k].bg=color; renderCalc(); markUnsaved('calc'); }
+function toggleCellBold(){ var on=!((calcStyles[styleKey(calcSelected.r,calcSelected.c)]||{}).bold); forEachRangeCell(function(r,c){ var k=styleKey(r,c); calcStyles[k]=calcStyles[k]||{}; calcStyles[k].bold=on; }); renderCalc(); markUnsaved('calc'); }
+function toggleCellPct(){ var on=!((calcStyles[styleKey(calcSelected.r,calcSelected.c)]||{}).pct); forEachRangeCell(function(r,c){ var k=styleKey(r,c); calcStyles[k]=calcStyles[k]||{}; calcStyles[k].pct=on; }); renderCalc(); markUnsaved('calc'); }
+function setCellBg(color){ forEachRangeCell(function(r,c){ var k=styleKey(r,c); calcStyles[k]=calcStyles[k]||{}; calcStyles[k].bg=color; }); renderCalc(); markUnsaved('calc'); }
+function sortCalcRange(dir){
+  finishCellEdit(false);
+  var r1=calcRange.r1,r2=calcRange.r2,c1=calcRange.c1,c2=calcRange.c2;
+  if(r2<=r1)return;
+  var rowsVals=[];
+  for(var r=r1;r<=r2;r++){
+    var cells=[],sty=[];
+    for(var c=c1;c<=c2;c++){
+      cells.push(getRaw(r,c));
+      var st=calcStyles[styleKey(r,c)];
+      sty.push(st?JSON.parse(JSON.stringify(st)):null);
+    }
+    var disp=displayCell(r,c1);
+    var num=parseFloat(String(disp).replace(',','.'));
+    rowsVals.push({cells:cells,styles:sty,num:isNaN(num)?null:num,str:String(disp)});
+  }
+  rowsVals.sort(function(a,b){
+    var cmp;
+    if(a.num!==null&&b.num!==null)cmp=a.num-b.num;
+    else cmp=a.str.localeCompare(b.str,'pt-BR',{numeric:true});
+    return cmp*dir;
+  });
+  for(var r=r1;r<=r2;r++)for(var c=c1;c<=c2;c++){
+    calcData[r][c]=rowsVals[r-r1].cells[c-c1];
+    var k=styleKey(r,c),st2=rowsVals[r-r1].styles[c-c1];
+    if(st2)calcStyles[k]=st2; else delete calcStyles[k];
+  }
+  renderCalc(); markUnsaved('calc');
+}
 function drawChart(){
   var items=[];
   for(var r=1;r<calcData.length;r++){ var label=displayCell(r,0); var v=computeCell(r,1,new Set()); if(label&&typeof v==='number')items.push({label:label,value:v}); }
@@ -1176,6 +1339,16 @@ document.addEventListener('keydown',function(e){
   if(presenting){
     if(e.key==='Escape')stopPresent(); else if(e.key==='ArrowRight'||e.key===' ')presentNext(); else if(e.key==='ArrowLeft')presentPrev();
     return;
+  }
+  if(currentModule==='calc'&&!editingCell&&(e.ctrlKey||e.metaKey)&&e.key&&e.key.length===1){
+    var ae=document.activeElement;
+    var typing=ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA'||ae.isContentEditable);
+    if(!typing){
+      var kk=e.key.toLowerCase();
+      if(kk==='c'){ e.preventDefault(); copyCalcRange(false); }
+      else if(kk==='x'){ e.preventDefault(); copyCalcRange(true); }
+      else if(kk==='v'){ e.preventDefault(); pasteCalcRange(); }
+    }
   }
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){ e.preventDefault(); saveCurrent(); }
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='p'){ if(currentModule!=='start'){e.preventDefault();printCurrent();} }
