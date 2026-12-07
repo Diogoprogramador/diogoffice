@@ -1,0 +1,118 @@
+# 📘 DiogOffice
+
+![Licença: MIT](https://img.shields.io/badge/Licen%C3%A7a-MIT-22c55e)
+![Feito com HTML, CSS e JavaScript puro](https://img.shields.io/badge/HTML%2FCSS%2FJS-puro-0f766e)
+![Sem instala%C3%A7%C3%A3o](https://img.shields.io/badge/sem-instala%C3%A7%C3%A3o-navegador-blue)
+
+**Sua suíte de escritório gratuita, estilo LibreOffice, direto no navegador.**
+
+Textos, planilhas e apresentações — sem pagar, sem instalar, sem cadastro.
+É só abrir e usar. Feito para todo mundo compartilhar, usar, aprender e melhorar.
+
+🌐 **Usar online (GitHub Pages):** https://Diogoprogramador.github.io/diogoffice/
+
+## ✨ O que tem dentro
+
+Tela inicial (Start Center) igual à do LibreOffice, com 3 módulos:
+
+### 📘 DiogOffice Writer — textos
+- Página A4 com régua, escolha de fonte/tamanho e estilos Título 1/2/3
+- Negrito, itálico, sublinhado, tachado, alinhamentos e listas
+- Cor do texto e do fundo, inserir tabela, imagem e link
+- Contador de palavras/caracteres e zoom
+- Exporta `.html` e `.txt` · PDF pelo botão Imprimir
+
+### 📊 DiogOffice Calc — planilhas
+- Barra de fórmulas (`fx`), navegação por setas, Enter edita, Del limpa
+- Fórmulas em português: `=SOMA(B2:B4)`, `=MÉDIA(...)`, `=MÁX(...)`, `=MÍN(...)`
+- Contas como `=B2/$B$5` e `=A1*2` (o `$` funciona como endereço fixo)
+- Botão `%`, negrito e cor de fundo por célula
+- Gráfico de barras (coluna A = rótulo, coluna B = valor)
+- Importa/exporta `.csv` (abre no LibreOffice/Excel)
+
+### ▶️ DiogOffice Impress — apresentações
+- Slides com título e conteúdo, com miniaturas na lateral
+- Novo, duplicar e excluir slide · layout e cor de fundo
+- Modo **Apresentar** em tela cheia (`F5`, setas ← →, `Esc` encerra)
+- Imprimir/exportar PDF, um slide por página
+
+## 🚀 Como usar
+
+**Online:** abra https://Diogoprogramador.github.io/diogoffice/
+
+**No seu computador:** abra o arquivo `index.html` com dois cliques no navegador.
+Ou rode um servidor local:
+
+```bash
+git clone https://github.com/Diogoprogramador/diogoffice.git
+cd diogoffice
+python3 -m http.server 8000
+# depois abra http://localhost:8000
+```
+
+Não precisa instalar nada: é um único `index.html` com HTML, CSS e JavaScript puro.
+
+## ⌨️ Atalhos
+
+| Atalho | Ação |
+|---|---|
+| `Ctrl+S` | Salvar o documento |
+| `Ctrl+P` | Imprimir / salvar em PDF |
+| `Ctrl+N` | Novo documento do módulo atual |
+| `Ctrl+B` / `Ctrl+I` / `Ctrl+U` | Negrito / Itálico / Sublinhado (Writer) |
+| `Enter` / `Tab` / `Del` | Editar / próxima célula / limpar (Calc) |
+| `F5` · `←` `→` · `Esc` | Apresentar · trocar slide · encerrar (Impress) |
+
+## 💾 Onde os documentos ficam?
+
+Salvar (`Ctrl+S`) guarda o documento **no seu navegador** (`localStorage`) —
+ele aparece depois em **Documentos recentes** na tela inicial.
+
+Para guardar uma cópia ou compartilhar, exporte o arquivo:
+Writer `.html`/`.txt`, Calc `.csv`, Impress `.json`, e PDF pela impressão.
+
+## 🧮 Exemplo de fórmulas do Calc
+
+```text
+=SOMA(B2:B4)      → soma um intervalo
+=MÉDIA(B2:B4)     → média
+=MÁX(B2:B4)       → maior valor
+=MÍN(B2:B4)       → menor valor
+=B2/$B$5          → porcentagem do total (formatar com o botão %)
+```
+
+## 🗂️ Estrutura do projeto
+
+```text
+diogoffice/
+├── index.html   ← o app completo (Writer + Calc + Impress)
+├── LICENSE      ← licença MIT (grátis para todos)
+├── README.md    ← este arquivo
+└── .gitignore
+```
+
+## 🤝 Como contribuir
+
+1. Faça um **fork** deste repositório
+2. Crie uma branch: `git checkout -b minha-melhoria`
+3. Faça suas alterações e teste no navegador
+4. Commit e push: `git push origin minha-melhoria`
+5. Abra um **Pull Request** contando o que mudou
+
+Encontrou um bug ou tem uma ideia? Abra uma **Issue** 😊
+
+## 🗺️ Roteiro (próximas ideias)
+
+- [ ] Abrir/salvar `.docx`, `.xlsx`, `.odt` e `.pptx`
+- [ ] Instalar como app (PWA) com ícone na área de trabalho
+- [ ] Mais gráficos no Calc (pizza, linhas)
+- [ ] Temas de slides prontos no Impress
+- [ ] Ícone e instaladores para Windows/Linux
+
+## 📄 Licença — grátis para todo mundo
+
+Este projeto está sob a **Licença MIT**: qualquer pessoa pode usar, copiar,
+modificar, publicar e compartilhar — inclusive em projetos comerciais —
+mantendo só o aviso de copyright e esta licença. Veja o arquivo [LICENSE](LICENSE).
+
+Feito com 💚 por **Diogo** — para todo mundo usar de graça.

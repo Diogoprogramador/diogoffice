@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DiogOffice — Suíte de Escritório</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  :root{
+    --writer:#1b4f82; --writer2:#2b579a;
+    --calc:#14532d; --calc2:#217346;
+    --impress:#9a3412; --impress2:#c55a11;
+    --ink:#111827; --muted:#6b7280; --line:#d1d5db; --bg:#eef1f4; --card:#fff;
+    --accent:#0f766e;
+  }
+  body{font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh}
+  button{font-family:inherit;cursor:pointer}
+  input,select{font-family:inherit}
+  .view{display:none;min-height:100vh;flex-direction:column}
+  .view.active{display:flex}
+
+  /* ============ START CENTER ============ */
+  .start-hero{background:linear-gradient(135deg,#0b2a4a 0%,#0f766e 55%,#16a34a 100%);color:#fff;padding:36px 40px 30px}
+  .start-top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;max-width:1180px;margin:0 auto}
+  .logo{display:flex;align-items:center;gap:16px}
+  .logo-mark{width:64px;height:64px;border-radius:16px;background:linear-gradient(145deg,#fff,#dbeafe);color:#0f766e;display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:900;box-shadow:0 10px 25px rgba(0,0,0,.25);font-style:italic}
+  .logo h1{font-size:38px;letter-spacing:-1px;line-height:1}
+  .logo h1 span{color:#5eead4}
+  .logo p{opacity:.88;margin-top:6px;font-size:15px}
+  .btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:#fff;color:var(--ink);padding:9px 16px;border-radius:9px;font-size:14px;font-weight:600}
+  .btn:hover{background:#f3f4f6}
+  .btn.primary{background:#0f766e;border-color:#0f766e;color:#fff}
+  .btn.primary:hover{background:#115e59}
+  .btn.light{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.4);color:#fff}
+  .btn.light:hover{background:rgba(255,255,255,.25)}
+  .start-main{max-width:1180px;margin:0 auto;width:100%;padding:28px 24px 40px}
+  .start-main h2{font-size:20px;margin:6px 0 16px}
+  .start-main h2 span{color:var(--muted);font-weight:400;font-size:14px}
+  .module-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  @media(max-width:820px){.module-cards{grid-template-columns:1fr}.logo h1{font-size:30px}}
+  .module-card{background:var(--card);border-radius:18px;padding:26px;border-top:8px solid var(--line);box-shadow:0 4px 18px rgba(15,23,42,.08);text-align:left;transition:.15s}
+  .module-card:hover{transform:translateY(-3px);box-shadow:0 12px 28px rgba(15,23,42,.14)}
+  .module-card.writer{border-top-color:var(--writer2)} .module-card.calc{border-top-color:var(--calc2)} .module-card.impress{border-top-color:var(--impress2)}
+  .module-icon{width:58px;height:58px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:26px;color:#fff;font-weight:800;margin-bottom:14px}
+  .writer .module-icon{background:var(--writer2)} .calc .module-icon{background:var(--calc2)} .impress .module-icon{background:var(--impress2)}
+  .module-card h3{font-size:21px;margin-bottom:6px}
+  .module-card p{color:var(--muted);font-size:14px;line-height:1.55}
+  .module-card .ext{display:inline-block;margin-top:14px;font-size:12px;font-weight:700;color:var(--muted);background:#f3f4f6;padding:5px 10px;border-radius:999px}
+  .recent{margin-top:34px}
+  .recent-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+  .recent-empty{background:#fff;border:2px dashed var(--line);border-radius:14px;padding:24px;text-align:center;color:var(--muted);font-size:14px;line-height:1.6}
+  .recent-item{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;text-align:left;position:relative}
+  .recent-item:hover{border-color:#9ca3af}
+  .recent-item .tag{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;padding:4px 8px;border-radius:999px;color:#fff;display:inline-block}
+  .tag.writer{background:var(--writer2)} .tag.calc{background:var(--calc2)} .tag.impress{background:var(--impress2)}
+  .recent-item h4{margin:10px 24px 4px 0;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .recent-item p{color:var(--muted);font-size:12px}
+  .recent-del{position:absolute;top:10px;right:10px;border:none;background:#fee2e2;color:#b91c1c;width:26px;height:26px;border-radius:8px;font-weight:800}
+  .start-footer{max-width:1180px;margin:0 auto;width:100%;padding:0 24px 28px;color:var(--muted);font-size:13px;line-height:1.7}
+
+  /* ============ APP SHELL (módulos) ============ */
+  .appbar{color:#fff;display:flex;align-items:center;gap:12px;padding:10px 16px;flex-wrap:wrap}
+  .appbar.writer{background:linear-gradient(90deg,var(--writer),var(--writer2))}
+  .appbar.calc{background:linear-gradient(90deg,var(--calc),var(--calc2))}
+  .appbar.impress{background:linear-gradient(90deg,var(--impress),var(--impress2))}
+  .back-btn{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);color:#fff;padding:7px 12px;border-radius:8px;font-weight:700;font-size:13px}
+  .back-btn:hover{background:rgba(255,255,255,.28)}
+  .appbar .doc-icon{width:34px;height:34px;border-radius:8px;background:rgba(255,255,255,.92);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px}
+  .appbar.writer .doc-icon{color:var(--writer2)} .appbar.calc .doc-icon{color:var(--calc2)} .appbar.impress .doc-icon{color:var(--impress2)}
+  .appbar .doc-title{background:rgba(0,0,0,.18);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:8px;padding:8px 12px;font-size:15px;font-weight:600;min-width:220px}
+  .appbar .doc-title:focus{outline:2px solid rgba(255,255,255,.7)}
+  .appbar .app-name{font-weight:800;font-size:15px}
+  .appbar .saved{font-size:12px;opacity:.9;margin-left:auto}
+  .menubar{background:#f8fafc;border-bottom:1px solid var(--line);display:flex;padding:0 10px;position:relative;z-index:40}
+  .menu-item{position:relative}
+  .menu-item>button{background:none;border:none;padding:9px 14px;font-size:14px;color:var(--ink)}
+  .menu-item>button:hover{background:#e5e7eb}
+  .dropdown{display:none;position:absolute;top:100%;left:0;background:#fff;border:1px solid var(--line);border-radius:0 0 10px 10px;box-shadow:0 12px 30px rgba(0,0,0,.16);min-width:240px;padding:6px;z-index:50}
+  .menu-item:hover .dropdown,.menu-item:focus-within .dropdown{display:block}
+  .dropdown button{display:flex;justify-content:space-between;gap:20px;width:100%;text-align:left;background:none;border:none;padding:9px 10px;font-size:14px;border-radius:7px}
+  .dropdown button:hover{background:#e0f2fe}
+  .dropdown .sep{height:1px;background:var(--line);margin:5px 4px}
+  .dropdown small{color:var(--muted)}
+  .toolbar{background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:4px;padding:7px 10px;flex-wrap:wrap}
+  .tbtn{border:1px solid transparent;background:none;min-width:34px;height:34px;padding:0 8px;border-radius:8px;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:5px}
+  .tbtn:hover{background:#e5e7eb}
+  .tbtn.active{background:#bfdbfe;border-color:#60a5fa}
+  .tbtn:disabled{opacity:.35;cursor:default}
+  .tbtn.wide{font-size:13px;font-weight:700}
+  .tsep{width:1px;height:24px;background:var(--line);margin:0 6px}
+  .toolbar select,.toolbar input[type="text"]{border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:13px;background:#fff}
+  .toolbar input[type="color"]{width:36px;height:32px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:2px}
+  .toolbar label{font-size:12px;color:var(--muted);font-weight:600}
+  .statusbar{background:#f8fafc;border-top:1px solid var(--line);padding:7px 16px;font-size:13px;color:var(--muted);display:flex;gap:20px;flex-wrap:wrap;align-items:center}
+  .statusbar b{color:var(--ink)}
+
+  /* ============ WRITER ============ */
+  .writer-workspace{background:#9aa3ad;background-image:radial-gradient(#8b95a1 1px,transparent 1px);background-size:18px 18px;flex:1;overflow:auto;padding:26px 16px 40px}
+  .ruler{max-width:820px;margin:0 auto 8px;height:22px;background:#f3f4f6;border:1px solid #cbd5e1;border-radius:6px;color:#64748b;font-size:10px;display:flex;justify-content:space-between;padding:3px 12px}
+  #writerPage{max-width:820px;min-height:1080px;margin:0 auto;background:#fff;padding:80px 85px;box-shadow:0 10px 35px rgba(0,0,0,.35);font-family:Calibri,"Segoe UI",Arial,sans-serif;font-size:16px;line-height:1.55;outline:none;color:#111}
+  #writerPage h1{font-size:28px;margin-bottom:14px} #writerPage h2{font-size:22px;margin:20px 0 10px} #writerPage h3{font-size:18px;margin:16px 0 8px}
+  #writerPage p{margin-bottom:10px} #writerPage table{border-collapse:collapse;margin:12px 0;width:100%}
+  #writerPage td,#writerPage th{border:1px solid #94a3b8;padding:8px 10px}
+  #writerPage img{max-width:100%}
+  @media(max-width:700px){#writerPage{padding:40px 26px}}
+
+  /* ============ CALC ============ */
+  .formula-bar{background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;padding:7px 12px}
+  .formula-bar .ref{background:#f3f4f6;border:1px solid var(--line);border-radius:7px;padding:6px 12px;font-weight:800;font-size:13px;min-width:64px;text-align:center}
+  .formula-bar .fx{font-style:italic;font-weight:800;color:var(--calc2)}
+  #fxInput{flex:1;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px}
+  #fxInput:focus{outline:2px solid var(--calc2)}
+  .calc-workspace{flex:1;overflow:auto;background:#f8fafc;padding:14px}
+  .calc-table{border-collapse:collapse;background:#fff;box-shadow:0 4px 18px rgba(0,0,0,.08)}
+  .calc-table th{background:#e8eef3;color:#334155;font-size:12px;padding:7px 10px;border:1px solid #cbd5e1;position:sticky;top:0;z-index:2;min-width:34px}
+  .calc-table th.rowhead{left:0;position:sticky;z-index:3}
+  .calc-table td.cell{border:1px solid #dbe2ea;min-width:130px;max-width:260px;padding:7px 10px;font-size:14px;outline:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:34px}
+  .calc-table td.cell:hover{background:#f0fdf4}
+  .calc-table td.cell.selected{outline:3px solid var(--calc2);outline-offset:-3px;background:#ecfdf5}
+  .calc-table td.cell input{width:100%;border:none;outline:none;font:inherit;background:#fff}
+  .chart-box{max-width:760px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px;margin:16px auto}
+  .chart-box h3{margin-bottom:16px}
+  .chart-row{display:grid;grid-template-columns:150px 1fr 70px;gap:12px;align-items:center;margin-bottom:12px;font-size:14px}
+  .chart-track{height:24px;background:#f1f5f9;border-radius:999px;overflow:hidden}
+  .chart-fill{height:100%;background:linear-gradient(90deg,#15803d,#22c55e);border-radius:999px;transition:width .6s}
+
+  /* ============ IMPRESS ============ */
+  .impress-workspace{flex:1;display:flex;gap:14px;padding:16px;background:#d6dbe2;overflow:hidden}
+  .slides-panel{width:190px;flex:none;overflow-y:auto;display:flex;flex-direction:column;gap:12px}
+  .slide-thumb{background:#fff;border:3px solid transparent;border-radius:10px;padding:14px 12px;min-height:104px;box-shadow:0 3px 10px rgba(0,0,0,.15);text-align:left;position:relative}
+  .slide-thumb.active{border-color:var(--impress2)}
+  .slide-thumb .num{position:absolute;top:6px;right:8px;font-size:11px;color:var(--muted);font-weight:800}
+  .slide-thumb h4{font-size:13px;margin-bottom:6px;line-height:1.3}
+  .slide-thumb p{font-size:11px;color:var(--muted);line-height:1.4;overflow:hidden}
+  .impress-main{flex:1;display:flex;flex-direction:column;align-items:center;overflow:auto;padding-top:8px}
+  #mainSlide{width:min(920px,100%);aspect-ratio:16/9;background:#fff;border-radius:8px;box-shadow:0 14px 40px rgba(0,0,0,.3);padding:5% 6%;display:flex;flex-direction:column}
+  #slideTitleInput{border:none;outline:none;font-size:clamp(22px,3.4vw,40px);font-weight:800;width:100%;background:transparent;border-bottom:2px dashed transparent;padding:4px 2px;color:inherit}
+  #slideTitleInput:hover,#slideContentInput:hover{border-bottom-color:#cbd5e1}
+  #slideContentInput{border:none;outline:none;font-size:clamp(14px,1.8vw,21px);line-height:1.6;width:100%;flex:1;background:transparent;padding:14px 2px;overflow:auto}
+  .slide-nav{display:flex;gap:10px;align-items:center;margin-top:16px;color:#334155;font-weight:700;font-size:14px}
+  .present-overlay{display:none;position:fixed;inset:0;background:#000;z-index:100;align-items:center;justify-content:center;flex-direction:column}
+  .present-overlay.open{display:flex}
+  #presentSlide{width:min(1100px,94vw);aspect-ratio:16/9;background:#fff;padding:5% 6%;display:flex;flex-direction:column;border-radius:6px}
+  #presentSlide h1{font-size:clamp(28px,4.5vw,54px);margin-bottom:20px}
+  #presentSlide .pcontent{font-size:clamp(17px,2.2vw,28px);line-height:1.6}
+  .present-controls{margin-top:22px;display:flex;gap:12px;align-items:center;color:#fff;font-weight:700}
+
+  /* ============ Extras ============ */
+  #toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,80px);background:#111827;color:#fff;padding:13px 20px;border-radius:12px;font-size:14px;font-weight:600;box-shadow:0 14px 35px rgba(0,0,0,.35);opacity:0;transition:.25s;z-index:200;max-width:92vw;text-align:center}
+  #toast.show{transform:translate(-50%,0);opacity:1}
+  .modal-back{display:none;position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:150;align-items:center;justify-content:center;padding:20px}
+  .modal-back.open{display:flex}
+  .modal{background:#fff;border-radius:18px;max-width:620px;width:100%;padding:28px;max-height:86vh;overflow:auto}
+  .modal h2{margin-bottom:14px}
+  .modal p,.modal li{line-height:1.65;font-size:14px;color:#374151}
+  .modal ul{margin-left:20px;margin-bottom:12px}
+  .modal code{background:#f3f4f6;padding:2px 7px;border-radius:6px;font-weight:700}
+  #printArea{display:none}
+  @media print{
+    body>*{display:none!important}
+    #printArea{display:block!important;color:#000}
+    #printArea .print-page{background:#fff;padding:20mm;page-break-after:always;font-family:Calibri,Arial,sans-serif;line-height:1.55}
+    #printArea table{border-collapse:collapse;width:100%}
+    #printArea td,#printArea th{border:1px solid #94a3b8;padding:7px 9px}
+    #printArea .print-slide{aspect-ratio:16/9;border:1px solid #ccc;padding:8%;page-break-after:always;margin-bottom:10px}
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= START CENTER ================= -->
+<div id="view-start" class="view active">
+  <header class="start-hero">
+    <div class="start-top">
+      <div class="logo">
+        <div class="logo-mark">D</div>
+        <div>
+          <h1>Diog<span>Office</span></h1>
+          <p>Sua suíte de escritório — textos, planilhas e apresentações, grátis e no navegador.</p>
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn light" onclick="document.getElementById('fileOpen').click()">📂 Abrir arquivo</button>
+        <button class="btn light" onclick="showHelp()">❓ Ajuda</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="start-main">
+    <h2>Criar novo documento <span>— escolha o tipo, igualzinho ao LibreOffice</span></h2>
+    <div class="module-cards">
+      <button class="module-card writer" onclick="newDoc('writer')">
+        <div class="module-icon">W≡</div>
+        <h3>DiogOffice Writer</h3>
+        <p>Editor de textos: cartas, trabalhos, currículos e documentos formatados com títulos, tabelas e imagens.</p>
+        <span class="ext">.html · .txt · imprimir / PDF</span>
+      </button>
+      <button class="module-card calc" onclick="newDoc('calc')">
+        <div class="module-icon">▦</div>
+        <h3>DiogOffice Calc</h3>
+        <p>Planilhas com fórmulas em português: =SOMA(), =MÉDIA(), =MÁX(), porcentagens e gráficos de barras.</p>
+        <span class="ext">.csv · .json · imprimir</span>
+      </button>
+      <button class="module-card impress" onclick="newDoc('impress')">
+        <div class="module-icon">▶▣</div>
+        <h3>DiogOffice Impress</h3>
+        <p>Apresentações de slides com título, conteúdo, cores de fundo e modo de apresentar em tela cheia.</p>
+        <span class="ext">slides · apresentar · imprimir</span>
+      </button>
+    </div>
+
+    <div class="recent">
+      <h2>Documentos recentes <span>— salvos no seu navegador (navegador / localStorage)</span></h2>
+      <div id="recentList" class="recent-list"></div>
+    </div>
+  </main>
+  <footer class="start-footer">
+    <b>DiogOffice</b> — feito para você editar, salvar e exportar. Seus documentos ficam salvos neste navegador; exporte (.txt, .csv, .html) para guardar uma cópia. Para PDF: <b>Arquivo → Exportar para PDF</b> (usa a impressão do navegador).
+  </footer>
+</div>
+
+<!-- ================= WRITER ================= -->
+<div id="view-writer" class="view">
+  <div class="appbar writer">
+    <button class="back-btn" onclick="goHome()">← Início</button>
+    <div class="doc-icon">W</div>
+    <span class="app-name">Writer</span>
+    <input id="writerTitle" class="doc-title" value="Documento sem título" oninput="markUnsaved('writer')">
+    <span class="saved" id="writerSaved">● não salvo</span>
+  </div>
+  <nav class="menubar">
+    <div class="menu-item"><button>Arquivo</button><div class="dropdown">
+      <button onclick="newDoc('writer')">Novo documento <small>Ctrl+N</small></button>
+      <button onclick="document.getElementById('fileOpen').click()">Abrir arquivo...</button>
+      <button onclick="saveCurrent()">Salvar <small>Ctrl+S</small></button>
+      <div class="sep"></div>
+      <button onclick="exportWriter('html')">Exportar como .html</button>
+      <button onclick="exportWriter('txt')">Exportar como .txt</button>
+      <button onclick="printCurrent()">Exportar para PDF / Imprimir <small>Ctrl+P</small></button>
+      <div class="sep"></div><button onclick="goHome()">Voltar ao início</button>
+    </div></div>
+    <div class="menu-item"><button>Editar</button><div class="dropdown">
+      <button onclick="execCmd('undo')">Desfazer <small>Ctrl+Z</small></button>
+      <button onclick="execCmd('redo')">Refazer <small>Ctrl+Y</small></button>
+      <div class="sep"></div>
+      <button onclick="execCmd('cut')">Recortar <small>Ctrl+X</small></button>
+      <button onclick="execCmd('copy')">Copiar <small>Ctrl+C</small></button>
+      <button onclick="execCmd('paste')">Colar <small>Ctrl+V</small></button>
+      <button onclick="execCmd('selectAll')">Selecionar tudo <small>Ctrl+A</small></button>
+    </div></div>
+    <div class="menu-item"><button>Inserir</button><div class="dropdown">
+      <button onclick="insertWriterTable()">Tabela...</button>
+      <button onclick="document.getElementById('writerImgInput').click()">Imagem...</button>
+      <button onclick="insertWriterLink()">Link...</button>
+      <button onclick="execCmd('insertHorizontalRule')">Linha horizontal</button>
+    </div></div>
+    <div class="menu-item"><button>Formatar</button><div class="dropdown">
+      <button onclick="execCmd('bold')">Negrito <small>Ctrl+B</small></button>
+      <button onclick="execCmd('italic')">Itálico <small>Ctrl+I</small></button>
+      <button onclick="execCmd('underline')">Sublinhado <small>Ctrl+U</small></button>
+      <button onclick="clearWriterFormat()">Limpar formatação</button>
+    </div></div>
+    <div class="menu-item"><button>Ajuda</button><div class="dropdown">
+      <button onclick="showHelp()">Atalhos de teclado</button>
+      <button onclick="toast('DiogOffice Writer — parte da suíte DiogOffice. Salve com Ctrl+S.')">Sobre o Writer</button>
+    </div></div>
+  </nav>
+  <div class="toolbar">
+    <button class="tbtn wide" title="Novo (Ctrl+N)" onclick="newDoc('writer')">📄 Novo</button>
+    <button class="tbtn wide" title="Salvar (Ctrl+S)" onclick="saveCurrent()">💾 Salvar</button>
+    <button class="tbtn" title="Imprimir / PDF (Ctrl+P)" onclick="printCurrent()">🖨️</button>
+    <span class="tsep"></span>
+    <button class="tbtn" title="Desfazer" onclick="execCmd('undo')">↩️</button>
+    <button class="tbtn" title="Refazer" onclick="execCmd('redo')">↪️</button>
+    <span class="tsep"></span>
+    <select id="writerFont" onchange="execCmd('fontName',this.value)" title="Fonte">
+      <option>Calibri</option><option>Arial</option><option>Times New Roman</option><option>Verdana</option><option>Georgia</option><option>Courier New</option>
+    </select>
+    <select id="writerSize" onchange="setWriterSize(this.value)" title="Tamanho">
+      <option value="12">12</option><option value="14">14</option><option value="16" selected>16</option><option value="18">18</option><option value="20">20</option><option value="24">24</option><option value="28">28</option><option value="36">36</option>
+    </select>
+    <select onchange="setWriterBlock(this.value)" title="Estilo de parágrafo">
+      <option value="P">Normal</option><option value="H1">Título 1</option><option value="H2">Título 2</option><option value="H3">Título 3</option>
+    </select>
+    <span class="tsep"></span>
+    <button class="tbtn" title="Negrito (Ctrl+B)" onclick="execCmd('bold')"><b>N</b></button>
+    <button class="tbtn" title="Itálico (Ctrl+I)" onclick="execCmd('italic')"><i>I</i></button>
+    <button class="tbtn" title="Sublinhado (Ctrl+U)" onclick="execCmd('underline')"><u>S</u></button>
+    <button class="tbtn" title="Tachado" onclick="execCmd('strikeThrough')"><s>T</s></button>
+    <span class="tsep"></span>
+    <button class="tbtn" title="Alinhar à esquerda" onclick="execCmd('justifyLeft')">⬅</button>
+    <button class="tbtn" title="Centralizar" onclick="execCmd('justifyCenter')">↔</button>
+    <button class="tbtn" title="Alinhar à direita" onclick="execCmd('justifyRight')">➡</button>
+    <button class="tbtn" title="Justificar" onclick="execCmd('justifyFull')">☰</button>
+    <span class="tsep"></span>
+    <button class="tbtn" title="Lista com marcadores" onclick="execCmd('insertUnorderedList')">•≡</button>
+    <button class="tbtn" title="Lista numerada" onclick="execCmd('insertOrderedList')">1≡</button>
+    <span class="tsep"></span>
+    <label>Texto</label><input type="color" value="#111827" onchange="execCmd('foreColor',this.value)" title="Cor do texto">
+    <label>Fundo</label><input type="color" value="#fef08a" onchange="execCmd('hiliteColor',this.value)" title="Cor de fundo do texto selecionado">
+  </div>
+  <div class="writer-workspace">
+    <div class="ruler"><span>0</span><span>5 cm</span><span>10 cm</span><span>15 cm</span><span>20 cm</span></div>
+    <div id="writerPage" contenteditable="true" spellcheck="true"></div>
+  </div>
+  <div class="statusbar">
+    <span><b id="wordCount">0</b> palavras</span><span><b id="charCount">0</b> caracteres</span>
+    <span>Página 1</span>
+    <span style="margin-left:auto">Zoom <input type="range" id="writerZoom" min="50" max="140" value="100" oninput="setWriterZoom(this.value)"> <b id="zoomLabel">100%</b></span>
+  </div>
+</div>
+
+<!-- ================= CALC ================= -->
+<div id="view-calc" class="view">
+  <div class="appbar calc">
+    <button class="back-btn" onclick="goHome()">← Início</button>
+    <div class="doc-icon">▦</div>
+    <span class="app-name">Calc</span>
+    <input id="calcTitle" class="doc-title" value="Planilha sem título" oninput="markUnsaved('calc')">
+    <span class="saved" id="calcSaved">● não salvo</span>
+  </div>
+  <nav class="menubar">
+    <div class="menu-item"><button>Arquivo</button><div class="dropdown">
+      <button onclick="newDoc('calc')">Nova planilha</button>
+      <button onclick="document.getElementById('calcCsvInput').click()">Importar .csv...</button>
+      <button onclick="saveCurrent()">Salvar <small>Ctrl+S</small></button>
+      <div class="sep"></div>
+      <button onclick="exportCalcCSV()">Exportar como .csv</button>
+      <button onclick="exportCalcJSON()">Exportar como .json</button>
+      <button onclick="printCurrent()">Exportar para PDF / Imprimir</button>
+      <div class="sep"></div><button onclick="goHome()">Voltar ao início</button>
+    </div></div>
+    <div class="menu-item"><button>Editar</button><div class="dropdown">
+      <button onclick="clearSelectedCell()">Limpar célula selecionada <small>Del</small></button>
+      <button onclick="clearCalcAll()">Limpar planilha inteira</button>
+    </div></div>
+    <div class="menu-item"><button>Inserir</button><div class="dropdown">
+      <button onclick="addCalcRow()">Nova linha no fim</button>
+      <button onclick="addCalcCol()">Nova coluna no fim</button>
+      <button onclick="insertCalcFunction('SOMA')">Soma =SOMA(B2:B4)</button>
+      <button onclick="insertCalcFunction('MEDIA')">Média =MÉDIA(B2:B4)</button>
+      <button onclick="drawChart()">Gráfico de barras (A = rótulo, B = valor)</button>
+    </div></div>
+    <div class="menu-item"><button>Ajuda</button><div class="dropdown">
+      <button onclick="showHelp()">Atalhos e fórmulas</button>
+      <button onclick="toast('DiogOffice Calc — fórmulas: =SOMA, =MÉDIA, =MÁX, =MÍN, com referências como B2/$B$5')">Sobre o Calc</button>
+    </div></div>
+  </nav>
+  <div class="toolbar">
+    <button class="tbtn wide" onclick="newDoc('calc')">📄 Novo</button>
+    <button class="tbtn wide" onclick="saveCurrent()">💾 Salvar</button>
+    <button class="tbtn" title="Imprimir / PDF" onclick="printCurrent()">🖨️</button>
+    <span class="tsep"></span>
+    <button class="tbtn wide" title="Somar intervalo começando na célula selecionada" onclick="insertCalcFunction('SOMA')">Σ SOMA</button>
+    <button class="tbtn wide" onclick="insertCalcFunction('MEDIA')">MÉDIA</button>
+    <button class="tbtn wide" onclick="insertCalcFunction('MAX')">MÁX</button>
+    <button class="tbtn wide" onclick="insertCalcFunction('MIN')">MÍN</button>
+    <span class="tsep"></span>
+    <button class="tbtn" title="Negrito da célula" onclick="toggleCellBold()"><b>N</b></button>
+    <button class="tbtn wide" title="Formatar como porcentagem" onclick="toggleCellPct()">%</button>
+    <input type="color" value="#fef9c3" onchange="setCellBg(this.value)" title="Cor de fundo da célula">
+    <span class="tsep"></span>
+    <button class="tbtn wide" onclick="addCalcRow()">+ Linha</button>
+    <button class="tbtn wide" onclick="addCalcCol()">+ Coluna</button>
+    <button class="tbtn wide" onclick="drawChart()">📊 Gráfico</button>
+    <button class="tbtn wide" onclick="exportCalcCSV()">⬇ CSV</button>
+  </div>
+  <div class="formula-bar">
+    <span class="ref" id="cellRefLabel">A1</span><span class="fx">fx</span>
+    <input id="fxInput" placeholder="Clique numa célula e digite — ou escreva aqui e aperte Enter. Ex.: =SOMA(B2:B4) · =B2/$B$5">
+  </div>
+  <div class="calc-workspace">
+    <div style="overflow:auto"><table class="calc-table" id="calcTable"></table></div>
+    <div id="chartBox" class="chart-box" style="display:none"></div>
+    <p style="color:var(--muted);font-size:13px;margin-top:14px;line-height:1.6;max-width:760px">
+      <b>Como usar:</b> clique numa célula (teclas de seta navegam, Enter edita, Del limpa). Fórmulas aceitam <code>=SOMA(B2:B4)</code>, <code>=MÉDIA(...)</code>, <code>=MÁX(...)</code>, <code>=MÍN(...)</code> e contas como <code>=B2/$B$5</code> ou <code>=A1*1,10</code> (use ponto no decimal dentro de funções, vírgula na conta simples como 1,10 funciona).
+    </p>
+  </div>
+  <div class="statusbar"><span>Célula: <b id="statusCell">A1</b></span><span>Valor: <b id="statusValue">—</b></span><span style="margin-left:auto" id="statusSum"></span></div>
+</div>
+
+<!-- ================= IMPRESS ================= -->
+<div id="view-impress" class="view">
+  <div class="appbar impress">
+    <button class="back-btn" onclick="goHome()">← Início</button>
+    <div class="doc-icon">▶</div>
+    <span class="app-name">Impress</span>
+    <input id="impressTitle" class="doc-title" value="Apresentação sem título" oninput="markUnsaved('impress')">
+    <span class="saved" id="impressSaved">● não salvo</span>
+  </div>
+  <nav class="menubar">
+    <div class="menu-item"><button>Arquivo</button><div class="dropdown">
+      <button onclick="newDoc('impress')">Nova apresentação</button>
+      <button onclick="saveCurrent()">Salvar <small>Ctrl+S</small></button>
+      <div class="sep"></div>
+      <button onclick="exportImpressJSON()">Exportar como .json</button>
+      <button onclick="printCurrent()">Exportar para PDF / Imprimir</button>
+      <div class="sep"></div><button onclick="goHome()">Voltar ao início</button>
+    </div></div>
+    <div class="menu-item"><button>Slide</button><div class="dropdown">
+      <button onclick="addSlide()">Novo slide</button>
+      <button onclick="duplicateSlide()">Duplicar slide</button>
+      <button onclick="deleteSlide()">Excluir slide</button>
+    </div></div>
+    <div class="menu-item"><button>Apresentar</button><div class="dropdown">
+      <button onclick="startPresent()">Iniciar apresentação <small>F5</small></button>
+    </div></div>
+    <div class="menu-item"><button>Ajuda</button><div class="dropdown"><button onclick="showHelp()">Atalhos</button></div></div>
+  </nav>
+  <div class="toolbar">
+    <button class="tbtn wide" onclick="newDoc('impress')">📄 Novo</button>
+    <button class="tbtn wide" onclick="saveCurrent()">💾 Salvar</button>
+    <button class="tbtn" title="Imprimir / PDF" onclick="printCurrent()">🖨️</button>
+    <span class="tsep"></span>
+    <button class="tbtn wide" onclick="addSlide()">＋ Slide</button>
+    <button class="tbtn wide" onclick="duplicateSlide()">Duplicar</button>
+    <button class="tbtn wide" onclick="deleteSlide()">Excluir</button>
+    <span class="tsep"></span>
+    <label>Layout</label>
+    <select id="slideLayout" onchange="setSlideLayout(this.value)">
+      <option value="titulo-conteudo">Título e conteúdo</option>
+      <option value="somente-titulo">Somente título</option>
+      <option value="branco">Em branco</option>
+    </select>
+    <label>Fundo</label><input type="color" value="#ffffff" id="slideBgColor" onchange="setSlideBg(this.value)">
+    <span class="tsep"></span>
+    <button class="tbtn wide" style="background:#c55a11;color:#fff;border-color:#c55a11" onclick="startPresent()">▶ Apresentar</button>
+  </div>
+  <div class="impress-workspace">
+    <div class="slides-panel" id="slidesPanel"></div>
+    <div class="impress-main">
+      <div id="mainSlide">
+        <input id="slideTitleInput" placeholder="Título do slide" oninput="updateCurrentSlide()">
+        <div id="slideContentInput" contenteditable="true" oninput="updateCurrentSlide()"></div>
+      </div>
+      <div class="slide-nav">
+        <button class="btn" onclick="prevSlide()">◀ Anterior</button>
+        <span id="slideCounter">Slide 1 de 1</span>
+        <button class="btn" onclick="nextSlide()">Próximo ▶</button>
+      </div>
+    </div>
+  </div>
+  <div class="statusbar"><span>Slides: <b id="statusSlides">1</b></span><span>Dica: aperte <b>F5</b> para apresentar, setas ← → trocam o slide e <b>Esc</b> encerra.</span></div>
+</div>
+
+<!-- Apresentação em tela cheia -->
+<div class="present-overlay" id="presentOverlay">
+  <div id="presentSlide"></div>
+  <div class="present-controls">
+    <button class="btn light" onclick="presentPrev()">◀ Anterior</button>
+    <span id="presentCounter">1 / 1</span>
+    <button class="btn light" onclick="presentNext()">Próximo ▶</button>
+    <button class="btn light" onclick="stopPresent()">✕ Encerrar (Esc)</button>
+  </div>
+</div>
+
+<div class="modal-back" id="helpModal">
+  <div class="modal">
+    <h2>❓ Ajuda do DiogOffice</h2>
+    <p><b>Atalhos:</b></p>
+    <ul>
+      <li><code>Ctrl+S</code> salvar · <code>Ctrl+P</code> imprimir / salvar em PDF · <code>Ctrl+N</code> novo documento do módulo atual</li>
+      <li><b>Writer:</b> <code>Ctrl+B</code> negrito, <code>Ctrl+I</code> itálico, <code>Ctrl+U</code> sublinhado, <code>Ctrl+Z/Y</code> desfazer/refazer</li>
+      <li><b>Calc:</b> setas navegam, <code>Enter</code> edita a célula, <code>Del</code> limpa, <code>Tab</code> vai para a próxima célula</li>
+      <li><b>Impress:</b> <code>F5</code> apresenta · ← → trocam o slide · <code>Esc</code> encerra</li>
+    </ul>
+    <p><b>Fórmulas do Calc:</b> <code>=SOMA(B2:B4)</code> · <code>=MÉDIA(B2:B4)</code> · <code>=MÁX(B2:B4)</code> · <code>=MÍN(B2:B4)</code> · <code>=B2/$B$5</code> · <code>=A1*2</code>. O <code>$</code> fixa a referência ao arrastar/interpretar (aqui ele só é ignorado na conta, como um endereço fixo).</p>
+    <p><b>Onde ficam os arquivos?</b> Salvar guarda no navegador (localStorage). Para levar para outro lugar, exporte: Writer <code>.html/.txt</code>, Calc <code>.csv</code>, Impress <code>.json</code> — e use Imprimir → “Salvar como PDF” para PDF.</p>
+    <button class="btn primary" onclick="document.getElementById('helpModal').classList.remove('open')" style="margin-top:14px">Entendi</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+<div id="printArea"></div>
+
+<input type="file" id="fileOpen" accept=".html,.htm,.txt,.csv,.json" style="display:none">
+<input type="file" id="writerImgInput" accept="image/*" style="display:none">
+<input type="file" id="calcCsvInput" accept=".csv,.txt" style="display:none">
+
+<script>
+/* ================= Utilidades ================= */
+var STORE_KEY = 'diogoffice:v1:docs';
+var currentModule = 'start';
+var toastTimer = null;
+function toast(msg){ var t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(function(){t.classList.remove('show')},2800); }
+function uid(){ return 'd'+Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+function loadStore(){ try{ var s=JSON.parse(localStorage.getItem(STORE_KEY)||'{"writer":[],"calc":[],"impress":[]}'); if(!s.writer)s.writer=[]; if(!s.calc)s.calc=[]; if(!s.impress)s.impress=[]; return s; }catch(e){ return {writer:[],calc:[],impress:[]}; } }
+function saveStore(s){ localStorage.setItem(STORE_KEY, JSON.stringify(s)); }
+function download(filename, content, mime){ var blob=new Blob([content],{type:mime||'text/plain;charset=utf-8'}); var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=filename; document.body.appendChild(a); a.click(); setTimeout(function(){URL.revokeObjectURL(a.href); a.remove();},300); }
+function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function fmtDate(ts){ var d=new Date(ts); return d.toLocaleDateString('pt-BR')+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}); }
+function showHelp(){ document.getElementById('helpModal').classList.add('open'); }
+document.getElementById('helpModal').addEventListener('click',function(e){ if(e.target===this) this.classList.remove('open'); });
+
+var autosaveTimer=null;
+function markUnsaved(mod){ var el=document.getElementById(mod+'Saved'); if(el) el.textContent='● alterações não salvas'; clearTimeout(autosaveTimer); autosaveTimer=setTimeout(function(){ saveCurrent(true); },1500); }
+function markSaved(mod){ var el=document.getElementById(mod+'Saved'); if(el) el.textContent='✓ salvo'; }
+
+/* ================= Navegação / Start Center ================= */
+function showView(name){
+  currentModule=name;
+  ['start','writer','calc','impress'].forEach(function(m){ document.getElementById('view-'+m).classList.toggle('active', m===name); });
+  window.scrollTo(0,0);
+  if(name==='start') renderRecent();
+}
+function goHome(){ if(currentModule!=='start') saveCurrent(true); showView('start'); }
+function renderRecent(){
+  var s=loadStore(); var all=[];
+  ['writer','calc','impress'].forEach(function(t){ s[t].forEach(function(d){ d._type=t; all.push(d); }); });
+  all.sort(function(a,b){return b.updated-a.updated;});
+  var box=document.getElementById('recentList');
+  if(!all.length){ box.innerHTML='<div class="recent-empty">Nenhum documento ainda.<br>Toque num cartão acima para criar o seu primeiro arquivo do DiogOffice.</div>'; return; }
+  var labels={writer:'Writer',calc:'Calc',impress:'Impress'};
+  box.innerHTML=all.map(function(d){
+    return '<button class="recent-item" onclick="openDoc(\''+d._type+'\',\''+d.id+'\')">'+
+      '<span class="tag '+d._type+'">'+labels[d._type]+'</span>'+
+      '<span class="recent-del" onclick="event.stopPropagation();deleteDoc(\''+d._type+'\',\''+d.id+'\')" title="Excluir">✕</span>'+
+      '<h4>'+esc(d.name)+'</h4><p>Editado em '+fmtDate(d.updated)+'</p></button>';
+  }).join('');
+}
+function deleteDoc(type,id){ if(!confirm('Excluir este documento do DiogOffice?'))return; var s=loadStore(); s[type]=s[type].filter(function(d){return d.id!==id;}); saveStore(s); renderRecent(); toast('Documento excluído.'); }
+function upsertDoc(type,doc){ var s=loadStore(); var i=-1; s[type].forEach(function(d,j){ if(d.id===doc.id)i=j; }); doc.updated=Date.now(); if(i>=0)s[type][i]=doc; else s[type].unshift(doc); saveStore(s); return doc; }
+
+/* ================= Criar / abrir documentos ================= */
+function newDoc(type){
+  if(type==='writer') startWriter(null,'Documento sem título', '<h1>DiogOffice Writer</h1><p>Comece a escrever aqui. Selecione um texto e use a barra de ferramentas para formatar.</p><p><b>Dica:</b> use <b>Arquivo → Exportar para PDF</b> para gerar um PDF, ou exporte como .html/.txt.</p>');
+  else if(type==='calc') startCalc(null,'Planilha sem título', defaultCalcData(), defaultCalcStyles());
+  else if(type==='impress') startImpress(null,'Apresentação sem título', [
+    {title:'Bem-vindo ao DiogOffice Impress', content:'• Crie slides com título e conteúdo<br>• Mude o layout e a cor de fundo<br>• Aperte ▶ Apresentar (ou F5)', bg:'#ffffff', layout:'titulo-conteudo'},
+    {title:'Segundo slide', content:'Clique no texto e comece a editar.<br>Use ＋ Slide para adicionar mais.', bg:'#fff7ed', layout:'titulo-conteudo'}
+  ]);
+  markUnsaved(type);
+}
+function openDoc(type,id){
+  var s=loadStore(); var doc=null;
+  s[type].forEach(function(d){ if(d.id===id)doc=d; });
+  if(!doc){ toast('Documento não encontrado.'); return; }
+  if(type==='writer') startWriter(doc.id, doc.name, doc.html||'');
+  else if(type==='calc') startCalc(doc.id, doc.name, doc.data||defaultCalcData(), doc.styles||{});
+  else if(type==='impress') startImpress(doc.id, doc.name, doc.slides&&doc.slides.length?doc.slides:newImpressSlides());
+}
+function saveCurrent(silent){
+  if(currentModule==='writer'){
+    var name=(document.getElementById('writerTitle').value||'Documento sem título').trim()||'Documento sem título';
+    upsertDoc('writer',{id:writerId,type:'writer',name:name,html:document.getElementById('writerPage').innerHTML});
+    markSaved('writer'); if(!silent)toast('Writer salvo ✓');
+  } else if(currentModule==='calc'){
+    finishCellEdit(false);
+    var n2=(document.getElementById('calcTitle').value||'Planilha sem título').trim()||'Planilha sem título';
+    upsertDoc('calc',{id:calcId,type:'calc',name:n2,data:calcData,styles:calcStyles});
+    markSaved('calc'); if(!silent)toast('Calc salvo ✓');
+  } else if(currentModule==='impress'){
+    updateCurrentSlide(true);
+    var n3=(document.getElementById('impressTitle').value||'Apresentação sem título').trim()||'Apresentação sem título';
+    upsertDoc('impress',{id:impressId,type:'impress',name:n3,slides:slides});
+    markSaved('impress'); if(!silent)toast('Impress salvo ✓');
+  }
+}
+
+/* ================= WRITER ================= */
+var writerId=null;
+function startWriter(id,name,html){
+  writerId=id||uid();
+  document.getElementById('writerTitle').value=name||'Documento sem título';
+  document.getElementById('writerPage').innerHTML=html||'<p></p>';
+  showView('writer'); updateWriterStats(); markSaved('writer');
+  document.getElementById('writerPage').focus();
+}
+function updateWriterStats(){
+  var t=document.getElementById('writerPage').innerText||'';
+  var words=t.trim()?t.trim().split(/\s+/).length:0;
+  document.getElementById('wordCount').textContent=words;
+  document.getElementById('charCount').textContent=t.length;
+}
+document.getElementById('writerPage').addEventListener('input',function(){ updateWriterStats(); markUnsaved('writer'); });
+function execCmd(cmd,val){ document.getElementById('writerPage').focus(); try{ document.execCommand(cmd,false,val==null?null:val); }catch(e){} updateWriterStats(); markUnsaved('writer'); }
+function setWriterSize(px){
+  var sel=document.getElementById('writerPage'); sel.focus();
+  var map={'12':'2','14':'2','16':'3','18':'3','20':'4','24':'4','28':'5','36':'6'};
+  try{ document.execCommand('styleWithCSS',false,true); document.execCommand('fontSize',false,map[px]||'3'); }catch(e){}
+  markUnsaved('writer');
+}
+function setWriterBlock(tag){ document.getElementById('writerPage').focus(); try{ document.execCommand('formatBlock',false,tag); }catch(e){} markUnsaved('writer'); }
+function clearWriterFormat(){ execCmd('removeFormat'); }
+function setWriterZoom(v){ document.getElementById('writerPage').style.zoom=(v/100); document.getElementById('zoomLabel').textContent=v+'%'; }
+function insertWriterTable(){
+  var rows=parseInt(prompt('Quantas linhas?',('3')),10)||3, cols=parseInt(prompt('Quantas colunas?','2'),10)||2;
+  rows=Math.max(1,Math.min(15,rows)); cols=Math.max(1,Math.min(10,cols));
+  var html='<table>'; for(var r=0;r<rows;r++){ html+='<tr>'; for(var c=0;c<cols;c++) html+='<td>'+(r===0?'Cabeçalho':'')+'</td>'; html+='</tr>'; } html+='</table><p></p>';
+  document.getElementById('writerPage').focus(); document.execCommand('insertHTML',false,html); markUnsaved('writer');
+}
+function insertWriterLink(){ var url=prompt('URL do link (ex.: https://exemplo.com)'); if(url){ document.getElementById('writerPage').focus(); document.execCommand('createLink',false,url); markUnsaved('writer'); } }
+function exportWriter(kind){
+  saveCurrent(true);
+  var title=document.getElementById('writerTitle').value||'documento';
+  if(kind==='txt'){ download(title.replace(/\s+/g,'_')+'.txt', document.getElementById('writerPage').innerText,'text/plain;charset=utf-8'); toast('Arquivo .txt exportado ✓'); }
+  else{
+    var full='<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>'+esc(title)+'</title><style>body{font-family:Calibri,Arial,sans-serif;max-width:760px;margin:40px auto;line-height:1.6;padding:0 20px}table{border-collapse:collapse}td,th{border:1px solid #94a3b8;padding:8px 10px}</style></head><body>'+document.getElementById('writerPage').innerHTML+'</body></html>';
+    download(title.replace(/\s+/g,'_')+'.html', full,'text/html;charset=utf-8'); toast('Arquivo .html exportado ✓');
+  }
+}
+document.getElementById('writerImgInput').addEventListener('change',function(){
+  var f=this.files[0]; if(!f)return; var r=new FileReader();
+  r.onload=function(){ document.getElementById('writerPage').focus(); document.execCommand('insertImage',false,r.result); markUnsaved('writer'); };
+  r.readAsDataURL(f); this.value='';
+});
+
+/* ================= CALC ================= */
+var calcId=null, calcData=[], calcStyles={}, calcSelected={r:0,c:0}, editingCell=null;
+function defaultCalcData(){
+  var d=[['Situação','Quantidade','Porcentagem'],['Aprovados','18','=B2/$B$5'],['Recuperação','5','=B3/$B$5'],['Reprovados','2','=B4/$B$5'],['Total','=SOMA(B2:B4)','=SOMA(C2:C4)']];
+  var rows=18, cols=7;
+  for(var r=0;r<rows;r++){ if(!d[r])d[r]=[]; while(d[r].length<cols)d[r].push(''); }
+  return d;
+}
+function defaultCalcStyles(){
+  var st={}; ['1,2','2,2','3,2'].forEach(function(k){ st[k]={pct:true}; }); st['0,0']={bold:true,bg:'#dbeafe'}; st['0,1']={bold:true,bg:'#dbeafe'}; st['0,2']={bold:true,bg:'#dbeafe'}; st['4,0']={bold:true,bg:'#f1f5f9'}; st['4,1']={bold:true,bg:'#f1f5f9'}; st['4,2']={bold:true,bg:'#f1f5f9'};
+  return st;
+}
+function startCalc(id,name,data,styles){
+  calcId=id||uid(); calcData=data&&data.length?data:defaultCalcData(); calcStyles=styles||{};
+  var cols=calcData[0]?calcData[0].length:7;
+  calcData.forEach(function(row){ while(row.length<cols)row.push(''); });
+  document.getElementById('calcTitle').value=name||'Planilha sem título';
+  document.getElementById('chartBox').style.display='none';
+  calcSelected={r:0,c:0}; showView('calc'); renderCalc(); markSaved('calc');
+}
+function colName(i){ var s=''; i++; while(i>0){ var m=(i-1)%26; s=String.fromCharCode(65+m)+s; i=Math.floor((i-1)/26); } return s; }
+function colIdx(name){ var n=0; for(var i=0;i<name.length;i++) n=n*26+(name.charCodeAt(i)-64); return n-1; }
+function styleKey(r,c){ return r+','+c; }
+function getRaw(r,c){ return (calcData[r]&&calcData[r][c]!=null)?String(calcData[r][c]):''; }
+function numericOf(r,c,seen){
+  var v=computeCell(r,c,seen||new Set());
+  if(typeof v==='number')return v;
+  var n=parseFloat(String(v).replace(',','.')); return isNaN(n)?0:n;
+}
+function computeCell(r,c,seen){
+  seen=seen||new Set();
+  var key=r+','+c;
+  if(seen.has(key))return '#CICLO!';
+  var raw=getRaw(r,c); if(raw==='')return '';
+  if(raw.charAt(0)!=='='){ var n=parseFloat(raw.replace(',','.')); return isNaN(n)?raw:n; }
+  var branch=new Set(seen); branch.add(key);
+  var expr=raw.slice(1).trim();
+  // Funções com intervalos: SOMA(B2:B4), MÉDIA(...), MÁX(...), MÍN(...)
+  expr=expr.replace(/(SOMA|SUM|MEDIA|MÉDIA|AVERAGE|MAX|MÁX|MÁXIMO|MIN|MÍN|MÍNIMO|CONTAR|COUNT)\s*\(([^)]*)\)/gi,function(m,fn,args){
+    fn=fn.toUpperCase();
+    var nums=[];
+    args.split(/[;,]/).forEach(function(arg){
+      arg=arg.trim(); if(!arg)return;
+      var range=arg.match(/^\$?([A-Z]+)\$?(\d+)\s*:\s*\$?([A-Z]+)\$?(\d+)$/i);
+      if(range){
+        var c1=colIdx(range[1].toUpperCase()), r1=parseInt(range[2],10)-1, c2=colIdx(range[3].toUpperCase()), r2=parseInt(range[4],10)-1;
+        for(var rr=Math.min(r1,r2);rr<=Math.max(r1,r2);rr++)for(var cc=Math.min(c1,c2);cc<=Math.max(c1,c2);cc++){
+          var rawC=getRaw(rr,cc); if(rawC==='')continue;
+          var v=numericOf(rr,cc,new Set(branch)); if(getRaw(rr,cc).charAt(0)==='='||!isNaN(parseFloat(String(getRaw(rr,cc)).replace(',','.'))))nums.push(v);
+        }
+      } else {
+        var ref=arg.match(/^\$?([A-Z]+)\$?(\d+)$/i);
+        if(ref)nums.push(numericOf(parseInt(ref[2],10)-1,colIdx(ref[1].toUpperCase()),new Set(branch)));
+        else { var nn=parseFloat(arg.replace(',','.')); if(!isNaN(nn))nums.push(nn); }
+      }
+    });
+    if((fn==='MEDIA'||fn==='MÉDIA'||fn==='AVERAGE')&&!nums.length)return '#DIV/0!';
+    if(fn==='SOMA'||fn==='SUM'||fn==='COUNT'||fn==='CONTAR')return fn==='COUNT'||fn==='CONTAR'?nums.length:nums.reduce(function(a,b){return a+b;},0);
+    if(fn==='MEDIA'||fn==='MÉDIA'||fn==='AVERAGE')return nums.reduce(function(a,b){return a+b;},0)/nums.length;
+    if(fn==='MAX'||fn==='MÁX'||fn==='MÁXIMO')return nums.length?Math.max.apply(null,nums):0;
+    if(fn==='MIN'||fn==='MÍN'||fn==='MÍNIMO')return nums.length?Math.min.apply(null,nums):0;
+    return 0;
+  });
+  // Referências restantes (B2, $B$5...)
+  expr=expr.replace(/\$?([A-Z]+)\$?(\d+)/gi,function(m,col,row){ return numericOf(parseInt(row,10)-1,colIdx(col.toUpperCase()),new Set(branch)); });
+  expr=expr.replace(/\^/g,'**');
+  expr=expr.replace(/(\d),(\d)/g,'$1.$2');
+  expr=expr.replace(/(\d)%/g,'($1/100)');
+  if(!/^[\d\s+\-*/().%]*$/.test(expr))return '#VALOR!';
+  try{ var val=Function('"use strict";return('+expr+')')(); if(typeof val!=='number'||isNaN(val))return '#VALOR!'; if(!isFinite(val))return '#DIV/0!'; return val; }catch(e){ return '#VALOR!'; }
+}
+function displayCell(r,c){
+  var raw=getRaw(r,c); if(raw==='')return '';
+  if(raw.charAt(0)!=='=')return raw;
+  var v=computeCell(r,c,new Set()); if(typeof v==='string')return v;
+  var st=calcStyles[styleKey(r,c)]||{};
+  if(st.pct)return (Math.round(v*10000)/100)+'%';
+  return String(Math.round(v*1000000)/1000000);
+}
+function renderCalc(){
+  var table=document.getElementById('calcTable'); var cols=calcData[0]?calcData[0].length:0;
+  var html='<tr><th class="rowhead"></th>';
+  for(var c=0;c<cols;c++)html+='<th>'+colName(c)+'</th>';
+  html+='</tr>';
+  for(var r=0;r<calcData.length;r++){
+    html+='<tr><th class="rowhead">'+(r+1)+'</th>';
+    for(var cc=0;cc<cols;cc++){
+      var st=calcStyles[styleKey(r,cc)]||{}; var style='';
+      if(st.bold)style+='font-weight:800;'; if(st.bg)style+='background:'+st.bg+';';
+      var sel=(r===calcSelected.r&&cc===calcSelected.c)?' selected':'';
+      html+='<td class="cell'+sel+'" tabindex="0" data-r="'+r+'" data-c="'+cc+'" style="'+style+'" title="'+esc(colName(cc)+(r+1))+'">'+esc(displayCell(r,cc))+'</td>';
+    }
+    html+='</tr>';
+  }
+  table.innerHTML=html;
+  Array.prototype.forEach.call(table.querySelectorAll('td.cell'),function(td){
+    td.addEventListener('click',function(){ selectCell(+td.dataset.r,+td.dataset.c,false); });
+    td.addEventListener('dblclick',function(){ editCell(+td.dataset.r,+td.dataset.c); });
+    td.addEventListener('keydown',calcCellKey);
+  });
+  updateCalcStatus();
+}
+function calcCellKey(e){
+  var r=+this.dataset.r, c=+this.dataset.c;
+  if(e.key==='ArrowDown'){e.preventDefault();selectCell(Math.min(r+1,calcData.length-1),c,true);}
+  else if(e.key==='ArrowUp'){e.preventDefault();selectCell(Math.max(r-1,0),c,true);}
+  else if(e.key==='ArrowRight'){e.preventDefault();selectCell(r,Math.min(c+1,(calcData[0]||[]).length-1),true);}
+  else if(e.key==='ArrowLeft'){e.preventDefault();selectCell(r,Math.max(c-1,0),true);}
+  else if(e.key==='Enter'){e.preventDefault();editCell(r,c);}
+  else if(e.key==='Tab'){e.preventDefault();var cols=(calcData[0]||[]).length; if(c+1<cols)selectCell(r,c+1,true); else if(r+1<calcData.length)selectCell(r+1,0,true);}
+  else if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();calcData[r][c]='';renderCalc();var td=cellEl(calcSelected.r,calcSelected.c);if(td)td.focus();markUnsaved('calc');}
+  else if(e.key.length===1){e.preventDefault();editCell(r,c,e.key);}
+}
+function cellEl(r,c){ return document.querySelector('#calcTable td.cell[data-r="'+r+'"][data-c="'+c+'"]'); }
+function selectCell(r,c,focus){
+  calcSelected={r:r,c:c};
+  Array.prototype.forEach.call(document.querySelectorAll('#calcTable td.cell'),function(td){ td.classList.toggle('selected',+td.dataset.r===r&&+td.dataset.c===c); });
+  document.getElementById('cellRefLabel').textContent=colName(c)+(r+1);
+  document.getElementById('fxInput').value=getRaw(r,c);
+  updateCalcStatus();
+  if(focus){ var td=cellEl(r,c); if(td)td.focus(); }
+}
+function updateCalcStatus(){
+  document.getElementById('statusCell').textContent=colName(calcSelected.c)+(calcSelected.r+1);
+  document.getElementById('statusValue').textContent=displayCell(calcSelected.r,calcSelected.c)||'—';
+  var found=0,sum=0;
+  for(var r=0;r<calcData.length;r++)for(var c=0;c<(calcData[r]||[]).length;c++){ var raw=getRaw(r,c); if(raw===''||raw.charAt(0)==='=')continue; var n=parseFloat(raw.replace(',','.')); if(!isNaN(n)){found++;sum+=n;} }
+  document.getElementById('statusSum').textContent=found?('Soma das constantes: '+Math.round(sum*100)/100):'';
+}
+function editCell(r,c,initial){
+  if(editingCell)return;
+  var td=cellEl(r,c); if(!td)return; selectCell(r,c,false);
+  var input=document.createElement('input'); input.value=(initial&&initial.length===1)?initial:getRaw(r,c);
+  td.textContent=''; td.appendChild(input); editingCell={r:r,c:c,input:input};
+  input.focus(); input.select();
+  input.addEventListener('blur',function(){ finishCellEdit(false); });
+  input.addEventListener('keydown',function(e){
+    e.stopPropagation();
+    if(e.key==='Enter'){ e.preventDefault(); finishCellEdit(true); }
+    else if(e.key==='Escape'){ editingCell=null; renderCalc(); var t=cellEl(r,c); if(t)t.focus(); }
+    else if(e.key==='Tab'){ e.preventDefault(); finishCellEdit(false); var cols=(calcData[0]||[]).length; if(c+1<cols)selectCell(r,c+1,true); else if(r+1<calcData.length)selectCell(r+1,0,true); }
+  });
+}
+function finishCellEdit(moveDown){
+  if(!editingCell)return;
+  var r=editingCell.r,c=editingCell.c; calcData[r][c]=editingCell.input.value; editingCell=null;
+  renderCalc(); markUnsaved('calc');
+  if(moveDown&&r+1<calcData.length)selectCell(r+1,c,true); else { var td=cellEl(r,c); if(td)td.focus(); }
+}
+document.getElementById('fxInput').addEventListener('keydown',function(e){
+  if(e.key==='Enter'){ e.preventDefault(); var r=calcSelected.r,c=calcSelected.c; calcData[r][c]=this.value; renderCalc(); markUnsaved('calc'); selectCell(r,c,true); }
+});
+document.getElementById('fxInput').addEventListener('focus',function(){ this.select(); });
+function clearSelectedCell(){ calcData[calcSelected.r][calcSelected.c]=''; renderCalc(); markUnsaved('calc'); }
+function clearCalcAll(){ if(!confirm('Limpar todas as células da planilha?'))return; calcData=calcData.map(function(row){return row.map(function(){return '';});}); calcStyles={}; renderCalc(); markUnsaved('calc'); toast('Planilha limpa.'); }
+function addCalcRow(){ var cols=calcData[0]?calcData[0].length:7; var row=[]; for(var i=0;i<cols;i++)row.push(''); calcData.push(row); renderCalc(); markUnsaved('calc'); }
+function addCalcCol(){ calcData.forEach(function(row){row.push('');}); renderCalc(); markUnsaved('calc'); }
+function insertCalcFunction(fn){
+  var col=colName(calcSelected.c); var r=calcSelected.r+1;
+  var formula='='+fn+'('+col+r+':'+col+(r+1)+')';
+  calcData[calcSelected.r][calcSelected.c]=formula; renderCalc(); markUnsaved('calc');
+  toast('Inserido '+formula+' — edite o intervalo na barra de fórmulas (fx).');
+}
+function toggleCellBold(){ var k=styleKey(calcSelected.r,calcSelected.c); calcStyles[k]=calcStyles[k]||{}; calcStyles[k].bold=!calcStyles[k].bold; renderCalc(); markUnsaved('calc'); }
+function toggleCellPct(){ var k=styleKey(calcSelected.r,calcSelected.c); calcStyles[k]=calcStyles[k]||{}; calcStyles[k].pct=!calcStyles[k].pct; renderCalc(); markUnsaved('calc'); }
+function setCellBg(color){ var k=styleKey(calcSelected.r,calcSelected.c); calcStyles[k]=calcStyles[k]||{}; calcStyles[k].bg=color; renderCalc(); markUnsaved('calc'); }
+function drawChart(){
+  var items=[];
+  for(var r=1;r<calcData.length;r++){ var label=displayCell(r,0); var v=computeCell(r,1,new Set()); if(label&&typeof v==='number')items.push({label:label,value:v}); }
+  if(!items.length){ toast('Gráfico precisa de rótulos na coluna A e números com fórmula na coluna B (veja o exemplo).'); return; }
+  var max=Math.max.apply(null,items.map(function(x){return Math.abs(x.value);}))||1;
+  var html='<h3>📊 Gráfico de barras — DiogOffice Calc</h3>';
+  items.forEach(function(x){ html+='<div class="chart-row"><span>'+esc(x.label)+'</span><div class="chart-track"><div class="chart-fill" style="width:'+Math.round(Math.abs(x.value)/max*100)+'%"></div></div><b>'+x.value+'</b></div>'; });
+  html+='<button class="btn" onclick="document.getElementById(\'chartBox\').style.display=\'none\'">Fechar gráfico</button>';
+  var box=document.getElementById('chartBox'); box.innerHTML=html; box.style.display='block'; box.scrollIntoView({behavior:'smooth'});
+}
+function csvEscape(v){ v=String(v); return /[";\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }
+function exportCalcCSV(){
+  finishCellEdit(false); saveCurrent(true);
+  var lines=calcData.map(function(row,r){ return row.map(function(_,c){ return csvEscape(displayCell(r,c)); }).join(';'); });
+  download((document.getElementById('calcTitle').value||'planilha').replace(/\s+/g,'_')+'.csv','\ufeff'+lines.join('\n'),'text/csv;charset=utf-8'); toast('Arquivo .csv exportado ✓');
+}
+function exportCalcJSON(){ finishCellEdit(false); saveCurrent(true); download('planilha.diogoffice.json', JSON.stringify({type:'calc',name:document.getElementById('calcTitle').value,data:calcData,styles:calcStyles},null,2),'application/json'); toast('Planilha exportada (.json) ✓'); }
+function importCSV(text,name){
+  var lines=text.replace(/^\ufeff/,'').split(/\r?\n/).filter(function(l){return l.length;});
+  if(!lines.length)return;
+  var delim=lines[0].indexOf(';')>=0?';':',';
+  var data=lines.map(function(line){ return line.split(delim).map(function(x){ return x.replace(/^"|"$/g,''); }); });
+  var cols=Math.max.apply(null,data.map(function(r){return r.length;}));
+  data.forEach(function(row){ while(row.length<cols)row.push(''); });
+  startCalc(null,name||'Planilha importada',data,{});
+  toast('CSV importado ✓');
+}
+document.getElementById('calcCsvInput').addEventListener('change',function(){
+  var f=this.files[0]; if(!f)return; var r=new FileReader();
+  r.onload=function(){ importCSV(String(r.result), f.name.replace(/\.[^.]+$/,'')); }; r.readAsText(f); this.value='';
+});
+
+/* ================= IMPRESS ================= */
+var impressId=null, slides=[], currentSlide=0, presentIdx=0;
+function newImpressSlides(){ return [{title:'Novo slide',content:'Clique aqui e digite o conteúdo do slide.',bg:'#ffffff',layout:'titulo-conteudo'}]; }
+function startImpress(id,name,sl){
+  impressId=id||uid(); slides=sl&&sl.length?sl:newImpressSlides(); currentSlide=0;
+  document.getElementById('impressTitle').value=name||'Apresentação sem título';
+  showView('impress'); renderSlides(); renderSlide(); markSaved('impress');
+}
+function renderSlides(){
+  var box=document.getElementById('slidesPanel');
+  box.innerHTML=slides.map(function(s,i){
+    return '<button class="slide-thumb'+(i===currentSlide?' active':'')+'" style="background:'+esc(s.bg||'#fff')+'" onclick="selectSlide('+i+')"><span class="num">'+(i+1)+'</span><h4>'+esc(s.title||'Sem título')+'</h4><p>'+esc((s.content||'').replace(/<[^>]+>/g,' ').slice(0,70))+'</p></button>';
+  }).join('');
+  document.getElementById('statusSlides').textContent=slides.length;
+}
+function renderSlide(){
+  var s=slides[currentSlide]; if(!s)return;
+  var main=document.getElementById('mainSlide');
+  main.style.background=s.bg||'#ffffff';
+  var dark=['#111827','#0f172a','#1e3a5f','#14532d','#7f1d1d'].indexOf((s.bg||'').toLowerCase())>=0;
+  main.style.color=dark?'#ffffff':'#111827';
+  var ti=document.getElementById('slideTitleInput'), ci=document.getElementById('slideContentInput');
+  if(document.activeElement!==ti)ti.value=s.title||'';
+  if(document.activeElement!==ci)ci.innerHTML=s.content||'';
+  ti.style.display=(s.layout==='branco')?'none':'block';
+  ci.style.display=(s.layout==='titulo-conteudo')?'block':'none';
+  document.getElementById('slideLayout').value=s.layout||'titulo-conteudo';
+  document.getElementById('slideBgColor').value=s.bg||'#ffffff';
+  document.getElementById('slideCounter').textContent='Slide '+(currentSlide+1)+' de '+slides.length;
+  renderSlides();
+}
+function updateCurrentSlide(skipRender){
+  var s=slides[currentSlide]; if(!s)return;
+  s.title=document.getElementById('slideTitleInput').value;
+  s.content=document.getElementById('slideContentInput').innerHTML;
+  if(!skipRender)renderSlides();
+  markUnsaved('impress');
+}
+function selectSlide(i){ updateCurrentSlide(true); currentSlide=Math.max(0,Math.min(i,slides.length-1)); renderSlide(); }
+function addSlide(){ updateCurrentSlide(true); slides.splice(currentSlide+1,0,{title:'Novo slide',content:'Clique aqui e digite...',bg:'#ffffff',layout:'titulo-conteudo'}); currentSlide++; renderSlide(); markUnsaved('impress'); }
+function duplicateSlide(){ updateCurrentSlide(true); var c=JSON.parse(JSON.stringify(slides[currentSlide])); slides.splice(currentSlide+1,0,c); currentSlide++; renderSlide(); markUnsaved('impress'); }
+function deleteSlide(){ if(slides.length<=1){toast('A apresentação precisa de pelo menos 1 slide.');return;} if(!confirm('Excluir este slide?'))return; slides.splice(currentSlide,1); currentSlide=Math.max(0,currentSlide-1); renderSlide(); markUnsaved('impress'); }
+function setSlideLayout(v){ slides[currentSlide].layout=v; renderSlide(); markUnsaved('impress'); }
+function setSlideBg(c){ slides[currentSlide].bg=c; renderSlide(); markUnsaved('impress'); }
+function prevSlide(){ if(currentSlide>0)selectSlide(currentSlide-1); }
+function nextSlide(){ if(currentSlide<slides.length-1)selectSlide(currentSlide+1); }
+function exportImpressJSON(){ updateCurrentSlide(true); saveCurrent(true); download('apresentacao.diogoffice.json',JSON.stringify({type:'impress',name:document.getElementById('impressTitle').value,slides:slides},null,2),'application/json'); toast('Apresentação exportada (.json) ✓'); }
+function showPresentSlide(){
+  var s=slides[presentIdx]; var el=document.getElementById('presentSlide');
+  el.style.background=s.bg||'#ffffff'; el.style.color=['#111827','#0f172a','#1e3a5f','#14532d','#7f1d1d'].indexOf((s.bg||'').toLowerCase())>=0?'#fff':'#111827';
+  el.innerHTML=(s.layout!=='branco'?'<h1>'+esc(s.title||'')+'</h1>':'')+(s.layout==='titulo-conteudo'?'<div class="pcontent">'+(s.content||'')+'</div>':'');
+  document.getElementById('presentCounter').textContent=(presentIdx+1)+' / '+slides.length;
+}
+function startPresent(){ updateCurrentSlide(true); presentIdx=currentSlide; document.getElementById('presentOverlay').classList.add('open'); showPresentSlide(); }
+function stopPresent(){ document.getElementById('presentOverlay').classList.remove('open'); }
+function presentNext(){ if(presentIdx<slides.length-1){presentIdx++;showPresentSlide();} }
+function presentPrev(){ if(presentIdx>0){presentIdx--;showPresentSlide();} }
+document.addEventListener('keydown',function(e){
+  var presenting=document.getElementById('presentOverlay').classList.contains('open');
+  if(presenting){
+    if(e.key==='Escape')stopPresent(); else if(e.key==='ArrowRight'||e.key===' ')presentNext(); else if(e.key==='ArrowLeft')presentPrev();
+    return;
+  }
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){ e.preventDefault(); saveCurrent(); }
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='p'){ if(currentModule!=='start'){e.preventDefault();printCurrent();} }
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='n'){ if(currentModule!=='start'){e.preventDefault();newDoc(currentModule);} }
+  if(e.key==='F5'&&currentModule==='impress'){ e.preventDefault(); startPresent(); }
+});
+
+/* ================= Abrir arquivo (Start Center) ================= */
+document.getElementById('fileOpen').addEventListener('change',function(){
+  var f=this.files[0]; this.value=''; if(!f)return;
+  var ext=(f.name.split('.').pop()||'').toLowerCase(); var r=new FileReader();
+  r.onload=function(){
+    var text=String(r.result); var base=f.name.replace(/\.[^.]+$/,'');
+    try{
+      if(ext==='json'){
+        var obj=JSON.parse(text);
+        if(obj.type==='calc'){ startCalc(null,obj.name||base,obj.data||[],obj.styles||{}); }
+        else if(obj.type==='impress'){ startImpress(null,obj.name||base,obj.slides||[]); }
+        else if(obj.type==='writer'){ startWriter(null,obj.name||base,obj.html||esc(text)); }
+        else toast('Arquivo .json não reconhecido como documento DiogOffice.');
+        return;
+      }
+      if(ext==='csv'){ importCSV(text,base); return; }
+      if(ext==='html'||ext==='htm'){
+        var doc=new DOMParser().parseFromString(text,'text/html');
+        startWriter(null,base,doc.body?doc.body.innerHTML:esc(text)); return;
+      }
+      startWriter(null,base,'<h1>'+esc(base)+'</h1><p>'+esc(text).replace(/\n/g,'<br>')+'</p>');
+    }catch(err){ toast('Não consegui abrir este arquivo.'); }
+  };
+  r.readAsText(f);
+});
+
+/* ================= Imprimir / PDF ================= */
+function preparePrint(){
+  var area=document.getElementById('printArea'); var html='';
+  if(currentModule==='writer'){ html='<div class="print-page">'+document.getElementById('writerPage').innerHTML+'</div>'; }
+  else if(currentModule==='calc'){
+    if(editingCell)finishCellEdit(false);
+    var rows=calcData.map(function(row,r){ return '<tr>'+row.map(function(_,c){ var st=calcStyles[styleKey(r,c)]||{}; return '<td'+(st.bold?' style="font-weight:800"':'')+'>'+esc(displayCell(r,c))+'</td>'; }).join('')+'</tr>'; }).join('');
+    html='<div class="print-page"><h1>'+esc(document.getElementById('calcTitle').value)+'</h1><table>'+rows+'</table></div>';
+  } else if(currentModule==='impress'){
+    updateCurrentSlide(true);
+    html=slides.map(function(s){ return '<div class="print-slide" style="background:'+esc(s.bg||'#fff')+'">'+(s.layout!=='branco'?'<h1>'+esc(s.title||'')+'</h1>':'')+(s.layout==='titulo-conteudo'?'<div>'+(s.content||'')+'</div>':'')+'</div>'; }).join('');
+  }
+  area.innerHTML=html;
+}
+function printCurrent(){ preparePrint(); setTimeout(function(){window.print();},50); }
+window.addEventListener('beforeprint',function(){ if(currentModule!=='start'&&!document.getElementById('printArea').innerHTML)preparePrint(); });
+
+/* ================= Início ================= */
+renderRecent();
+</script>
+</body>
+</html>
