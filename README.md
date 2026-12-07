@@ -56,7 +56,8 @@ inicial como app de verdade, veja **Instalar como app** abaixo.
 - **Como programa instalado:** no Chrome/Edge é só tocar em **📲 Instalar app grátis**
   dentro do DiogOffice — ele ganha ícone próprio e abre em tela cheia.
 - **Sem internet (baixar os arquivos):** no GitHub, botão verde **Code → Download ZIP**
-  (ou o pacote da **Release v1.0.0**), extraia o ZIP e dê dois cliques no `index.html`.
+  (ou o pacote da [Release mais recente](https://github.com/Diogoprogramador/diogoffice/releases)),
+  extraia o ZIP e dê dois cliques no `index.html` — ou instale como app desktop Linux (abaixo).
 - Ou rode um servidor local:
 
 ```bash
@@ -86,6 +87,19 @@ Depois da primeira abertura, o app funciona **também offline**
 (o `service-worker.js` guarda os arquivos no aparelho). Para publicar uma
 nova versão, basta dar push no GitHub — as páginas usam rede primeiro e
 atualizam sozinhas na próxima abertura online.
+
+### 🐧 Linux: instalar no PC para usar offline
+Baixe o ZIP da Release (ou clone o repo), entre na pasta e rode:
+
+```bash
+./instalar-desktop.sh
+```
+
+Isso copia o programa para `~/DiogOffice`, cria o ícone **DiogOffice** na
+Área de Trabalho e no menu de aplicativos e abre o app numa janela própria
+(Brave/Chrome/Chromium) servida por um servidor **local** — funciona **sem
+internet**. No Windows/macOS, use o botão **Instalar app grátis** pelo Chrome
+(veja acima) ou abra direto o `index.html`.
 
 ## 🌍 Idiomas — Português ⇄ العربية
 
@@ -152,6 +166,8 @@ diogoffice/
 ├── manifest.webmanifest  ← nome/ícone do app instalável (PWA)
 ├── service-worker.js     ← cache para funcionar offline
 ├── icon-512.png          ← ícone do app (192 e 180 também)
+├── diogoffice-desktop.sh ← abre o app desktop (servidor local + modo app)
+├── instalar-desktop.sh   ← instala no PC Linux (~/DiogOffice + ícone)
 ├── LICENSE               ← licença MIT (grátis para todos)
 ├── README.md             ← este arquivo
 └── .gitignore
@@ -175,7 +191,8 @@ Encontrou um bug ou tem uma ideia? Abra uma **Issue** 😊
 - [ ] Salvar nos formatos `.xlsx`/`.docx`/`.odt`/`.pptx` e importar `.docx`/`.odt`/`.pptx`
 - [ ] Recursos avançados do Calc (tabelas dinâmicas/pivot, gráficos exóticos como bolhas/superfície, macros)
 - [ ] Temas de slides prontos no Impress
-- [ ] Instaladores nativos (`.exe`/`.apk`) — hoje celular e desktop usam o app PWA pelo navegador
+- [x] App desktop Linux instalável pelo script `instalar-desktop.sh` (offline)
+- [ ] Instaladores nativos Windows (`.exe`) e Android (`.apk`) — hoje dá para instalar como PWA pelo Chrome
 
 ## 📄 Licença — grátis para todo mundo
 
