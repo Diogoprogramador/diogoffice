@@ -34,6 +34,7 @@ Tela inicial (Start Center) igual à do LibreOffice, com 3 módulos:
 - **Mesclar/desmesclar células**, inserir linha acima e coluna à esquerda, excluir linhas/colunas selecionadas, **congelar linha superior**, **filtro automático** por coluna e **arrastar a borda do cabeçalho para mudar a largura** da coluna
 - **Gráficos completos** (selecione os dados e toque em 📊 Gráfico): colunas e barras — agrupadas, empilhadas e 100% empilhadas —, linhas, área, pizza, rosca, dispersão (XY) e radar, com mostrar valores, **linhas de grade (valores)**, **linha de tendência**, eixos, títulos do gráfico e dos eixos, e legenda em cima/embaixo
 - Importa `.csv` e planilhas **`.xlsx`** do Excel/LibreOffice (primeira planilha, com valores, textos e fórmulas simples) e exporta `.csv`
+- **Nova planilha em branco** por padrão (cartão Calc, **Novo** ou Arquivo → Nova planilha em branco); a planilha de exemplo dos alunos fica em Arquivo → Nova planilha de exemplo
 
 ### ▶️ DiogOffice Impress — apresentações
 - Slides com título e conteúdo, com miniaturas na lateral

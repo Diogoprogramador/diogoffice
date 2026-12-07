@@ -215,8 +215,8 @@
       <button class="module-card calc" onclick="newDoc('calc')">
         <div class="module-icon">▦</div>
         <h3>DiogOffice Calc</h3>
-        <p>Planilhas com fórmulas em português: =SOMA(), =MÉDIA(), =MÁX(), porcentagens e gráficos de barras.</p>
-        <span class="ext">.csv · .json · imprimir</span>
+        <p>Planilhas com fórmulas em português: =SOMA(), =MÉDIA(), =MÁX(), porcentagens e gráficos. Nova planilha sempre em branco.</p>
+        <span class="ext">nova em branco · .csv · .xlsx</span>
       </button>
       <button class="module-card impress" onclick="newDoc('impress')">
         <div class="module-icon">▶▣</div>
@@ -341,7 +341,8 @@
   </div>
   <nav class="menubar">
     <div class="menu-item"><button>Arquivo</button><div class="dropdown">
-      <button onclick="newDoc('calc')">Nova planilha</button>
+      <button onclick="newDoc('calc')">Nova planilha em branco</button>
+      <button onclick="newExampleCalc()">Nova planilha de exemplo</button>
       <button onclick="document.getElementById('calcCsvInput').click()">Importar planilha (.csv/.xlsx)...</button>
       <button onclick="saveCurrent()">Salvar <small>Ctrl+S</small></button>
       <button onclick="discardChanges()">Descartar alterações</button>
@@ -377,6 +378,7 @@
   </nav>
   <div class="toolbar">
     <button class="tbtn wide" onclick="newDoc('calc')">📄 Novo</button>
+    <button class="tbtn wide" title="Nova planilha de exemplo" onclick="newExampleCalc()">Exemplo</button>
     <button class="tbtn wide" onclick="saveCurrent()">💾 Salvar</button>
     <button class="tbtn" title="Imprimir / PDF" onclick="printCurrent()">🖨️</button>
     <span class="tsep"></span>
@@ -644,6 +646,10 @@ var AR = {
   'Salvar gráfico (PNG)': 'حفظ المخطط (PNG)', 'Salvar gráfico (SVG)': 'حفظ المخطط (SVG)',
   'Não há gráfico para salvar.': 'لا يوجد مخطط لحفظه.', 'Gráfico exportado ✓': 'تم تصدير المخطط ✓',
   'Não consegui exportar o gráfico.': 'تعذّر تصدير المخطط.',
+  'Nova planilha em branco': 'جدول بيانات جديد فارغ', 'Nova planilha de exemplo': 'جدول بيانات مثال جديد',
+  'Planilha de exemplo': 'جدول بيانات مثال', 'Exemplo': 'مثال',
+  'nova em branco · .csv · .xlsx': 'جديد فارغ · .csv · .xlsx',
+  'Planilhas com fórmulas em português: =SOMA(), =MÉDIA(), =MÁX(), porcentagens e gráficos. Nova planilha sempre em branco.': 'جداول بيانات بصيغ حسابية: المجموع والمتوسط والأكبر والأصغر، ونسب مئوية ومخططات. جدول جديد فارغ دائمًا.',
   'Tipo de gráfico': 'نوع المخطط', 'Mostrar valores': 'إظهار القيم', 'Mostrar legenda': 'إظهار وسيلة الإيضاح',
   'Colunas agrupadas': 'أعمدة مجمّعة', 'Colunas empilhadas': 'أعمدة مكدّسة', 'Colunas 100% empilhadas': 'أعمدة مكدّسة 100%',
   'Barras agrupadas': 'أشرطة مجمّعة', 'Barras empilhadas': 'أشرطة مكدّسة', 'Barras 100% empilhadas': 'أشرطة مكدّسة 100%',
@@ -758,7 +764,18 @@ function markSaved(mod){ var el=document.getElementById(mod+'Saved'); if(el) el.
 function isCurrentModified(){
   if(currentModule==='start')return false;
   var el=document.getElementById(currentModule+'Saved');
-  return !!(el&&el.textContent.indexOf('●')>=0);
+  if(!(el&&el.textContent.indexOf('●')>=0))return false;
+  if(currentModule==='calc'&&isBlankCalc())return false;
+  return true;
+}
+function isBlankCalc(){
+  if(currentModule!=='calc')return false;
+  var has=false;
+  calcData.forEach(function(row){ row.forEach(function(v){ if(String(v)!=='')has=true; }); });
+  if(has||calcMerges.length)return false;
+  var box=document.getElementById('chartBox');
+  if(box&&box.style.display!=='none'&&document.querySelector('#chartSvgWrap svg'))return false;
+  return true;
 }
 
 /* ================= Navegação / Start Center ================= */
@@ -790,9 +807,15 @@ function deleteDoc(type,id){ if(!confirm('Excluir este documento do DiogOffice?'
 function upsertDoc(type,doc){ var s=loadStore(); var i=-1; s[type].forEach(function(d,j){ if(d.id===doc.id)i=j; }); doc.updated=Date.now(); if(i>=0)s[type][i]=doc; else s[type].unshift(doc); saveStore(s); return doc; }
 
 /* ================= Criar / abrir documentos ================= */
+async function newExampleCalc(){
+  if(!(await guardUnsaved()))return false;
+  startCalc(null,t('Planilha de exemplo'), exampleCalcData(), defaultCalcStyles());
+  markUnsaved('calc');
+  return true;
+}
 function createNewDoc(type){
   if(type==='writer') startWriter(null,t('Documento sem título'), defaultWriterHTML());
-  else if(type==='calc') startCalc(null,t('Planilha sem título'), defaultCalcData(), defaultCalcStyles());
+  else if(type==='calc') startCalc(null,t('Planilha sem título'), defaultCalcData(), {});
   else if(type==='impress') startImpress(null,t('Apresentação sem título'), newImpressSlides());
   markUnsaved(type);
 }
@@ -965,6 +988,12 @@ var calcId=null, calcData=[], calcStyles={}, calcSelected={r:0,c:0}, editingCell
 var calcAnchor={r:0,c:0}, calcRange={r1:0,c1:0,r2:0,c2:0}, calcDrag=null, suppressCalcClick=false, calcClipboard=null;
 var calcMerges=[], calcWidths={}, calcFreeze=false, calcFilter=null, calcResizing=null;
 function defaultCalcData(){
+  // planilha nova DO ZERO: grade vazia, igual ao LibreOffice
+  var d=[],rows=18,cols=7;
+  for(var r=0;r<rows;r++){ var row=[]; for(var c=0;c<cols;c++)row.push(''); d.push(row); }
+  return d;
+}
+function exampleCalcData(){
   var d=currentLang==='ar' ? [['الحالة','الكمية','النسبة المئوية'],['الناجحون','18','=B2/$B$5'],['الاستدراك','5','=B3/$B$5'],['الراسبون','2','=B4/$B$5'],['المجموع','=SOMA(B2:B4)','=SOMA(C2:C4)']] : [['Situação','Quantidade','Porcentagem'],['Aprovados','18','=B2/$B$5'],['Recuperação','5','=B3/$B$5'],['Reprovados','2','=B4/$B$5'],['Total','=SOMA(B2:B4)','=SOMA(C2:C4)']];
   var rows=18, cols=7;
   for(var r=0;r<rows;r++){ if(!d[r])d[r]=[]; while(d[r].length<cols)d[r].push(''); }
