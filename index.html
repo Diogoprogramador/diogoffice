@@ -640,7 +640,7 @@ var AR = {
   'Arraste para preencher (copiar para baixo/direita)': 'اسحب للملء (النسخ لأسفل/لليمين)',
   'Ordenar crescente (A-Z)': 'فرز تصاعدي (A-Z)', 'Ordenar decrescente (Z-A)': 'فرز تنازلي (Z-A)',
   'Copiado ✓': 'تم النسخ ✓', 'Recortado ✓': 'تم القص ✓', 'Colado ✓': 'تم اللصق ✓',
-  'Não salvar': 'بدون حفظ', 'Cancelar': 'إلغاء', 'Descartar alterações': 'تجاهل التغييرات',
+  'Não salvar': 'بدون حفظ', 'Cancelar': 'إلغاء', 'Descartar alterações': 'تجاهل التغييرات', 'Rascunho restaurado ✓': 'تمت استعادة المسودة ✓',
   'Você tem alterações não salvas. Deseja salvar antes de sair?': 'لديك تغييرات غير محفوظة. هل تريد الحفظ قبل المغادرة؟',
   'Descartar as alterações não salvas?': 'تجاهل التغييرات غير المحفوظة؟',
   'Salvar gráfico (PNG)': 'حفظ المخطط (PNG)', 'Salvar gráfico (SVG)': 'حفظ المخطط (SVG)',
@@ -759,7 +759,7 @@ function showHelp(){ document.getElementById('helpModal').classList.add('open');
 document.getElementById('helpModal').addEventListener('click',function(e){ if(e.target===this) this.classList.remove('open'); });
 
 var autosaveTimer=null;
-function markUnsaved(mod){ var el=document.getElementById(mod+'Saved'); if(el) el.textContent=t('● alterações não salvas'); }
+function markUnsaved(mod){ var el=document.getElementById(mod+'Saved'); if(el) el.textContent=t('● alterações não salvas'); if(mod==='calc')scheduleCalcDraft(); }
 function markSaved(mod){ var el=document.getElementById(mod+'Saved'); if(el) el.textContent=t('✓ salvo'); snapshotCurrent(); }
 function isCurrentModified(){
   if(currentModule==='start')return false;
@@ -803,7 +803,7 @@ function renderRecent(){
       '<h4>'+esc(d.name)+'</h4><p>'+t('Editado em')+' '+fmtDate(d.updated)+'</p></button>';
   }).join('');
 }
-function deleteDoc(type,id){ if(!confirm('Excluir este documento do DiogOffice?'))return; var s=loadStore(); s[type]=s[type].filter(function(d){return d.id!==id;}); saveStore(s); renderRecent(); toast('Documento excluído.'); }
+function deleteDoc(type,id){ if(!confirm('Excluir este documento do DiogOffice?'))return; if(type==='calc')clearCalcDraft(id); var s=loadStore(); s[type]=s[type].filter(function(d){return d.id!==id;}); saveStore(s); renderRecent(); toast('Documento excluído.'); }
 function upsertDoc(type,doc){ var s=loadStore(); var i=-1; s[type].forEach(function(d,j){ if(d.id===doc.id)i=j; }); doc.updated=Date.now(); if(i>=0)s[type][i]=doc; else s[type].unshift(doc); saveStore(s); return doc; }
 
 /* ================= Criar / abrir documentos ================= */
@@ -824,7 +824,17 @@ function loadDocById(type,id){
   s[type].forEach(function(d){ if(d.id===id)doc=d; });
   if(!doc){ toast('Documento não encontrado.'); return; }
   if(type==='writer') startWriter(doc.id, doc.name, doc.html||'');
-  else if(type==='calc') startCalc(doc.id, doc.name, doc.data||defaultCalcData(), doc.styles||{}, {merges:doc.merges||[],widths:doc.widths||{},freeze:!!doc.freeze,filter:doc.filter||null,chart:doc.chart||null});
+  else if(type==='calc'){
+    startCalc(doc.id, doc.name, doc.data||defaultCalcData(), doc.styles||{}, {merges:doc.merges||[],widths:doc.widths||{},freeze:!!doc.freeze,filter:doc.filter||null,chart:doc.chart||null});
+    var draft=readCalcDraft(doc.id);
+    if(draft&&draft.updated>(doc.updated||0)){
+      var officialSnap=deepCloneCalc(savedSnapshot);
+      applyStateData(draft);
+      savedSnapshot=officialSnap;
+      markUnsaved('calc');
+      toast('Rascunho restaurado ✓');
+    }
+  }
   else if(type==='impress') startImpress(doc.id, doc.name, doc.slides&&doc.slides.length?doc.slides:newImpressSlides());
 }
 function saveCurrent(silent){
@@ -834,8 +844,10 @@ function saveCurrent(silent){
     markSaved('writer'); if(!silent)toast('Writer salvo ✓');
   } else if(currentModule==='calc'){
     finishCellEdit(false);
+    commitFxIfDirty();
     var n2=(document.getElementById('calcTitle').value||t('Planilha sem título')).trim()||t('Planilha sem título');
     upsertDoc('calc',{id:calcId,type:'calc',name:n2,data:calcData,styles:calcStyles,merges:calcMerges,widths:calcWidths,freeze:calcFreeze,filter:calcFilter,chart:captureChartState()});
+    clearCalcDraft(calcId);
     markSaved('calc'); if(!silent)toast('Calc salvo ✓');
   } else if(currentModule==='impress'){
     updateCurrentSlide(true);
@@ -873,6 +885,7 @@ async function guardUnsaved(){
   var choice=await confirmSaveChanges();
   if(choice==='cancel')return false;
   if(choice==='save')saveCurrent(true);
+  else if(choice==='discard'&&currentModule==='calc')clearCalcDraft(calcId);
   return true;
 }
 async function discardChanges(){
@@ -880,6 +893,7 @@ async function discardChanges(){
   var choice=await confirmSaveChanges('Descartar as alterações não salvas?');
   if(choice!=='discard')return;
   applySnapshot();
+  if(currentModule==='calc')clearCalcDraft(calcId);
 }
 document.getElementById('unsavedModal').addEventListener('click',function(e){ if(e.target===this)resolveUnsaved('cancel'); });
 window.addEventListener('beforeunload',function(e){ if(isCurrentModified()){ e.preventDefault(); e.returnValue=''; } });
@@ -898,24 +912,39 @@ function applyChartState(st){
   chartShowLegend=st.showLegend!==false; chartLegendPos=st.legendPos==='cima'?'cima':'baixo';
   chartTitle=st.title||''; chartAxisValTitle=st.axisVal||''; chartAxisCatTitle=st.axisCat||'';
 }
+function captureCalcState(){
+  return {type:'calc',id:calcId,name:document.getElementById('calcTitle').value,data:deepCloneCalc(calcData),styles:deepCloneCalc(calcStyles),merges:deepCloneCalc(calcMerges),widths:deepCloneCalc(calcWidths),freeze:calcFreeze,filter:deepCloneCalc(calcFilter),chart:captureChartState()};
+}
+var calcDraftTimer=null;
+function calcDraftKey(id){ return 'diogoffice:draft:calc:'+id; }
+function scheduleCalcDraft(){ clearTimeout(calcDraftTimer); calcDraftTimer=setTimeout(saveCalcDraft,400); }
+function saveCalcDraft(){
+  if(currentModule!=='calc'||!calcId)return;
+  try{ commitFxIfDirty(); }catch(e){}
+  if(currentModule!=='calc')return;
+  var st=captureCalcState(); st.updated=Date.now();
+  try{ localStorage.setItem(calcDraftKey(st.id),JSON.stringify(st)); }catch(e){}
+}
+function readCalcDraft(id){ try{ return JSON.parse(localStorage.getItem(calcDraftKey(id))||'null'); }catch(e){ return null; } }
+function clearCalcDraft(id){ clearTimeout(calcDraftTimer); if(!id)return; try{ localStorage.removeItem(calcDraftKey(id)); }catch(e){} }
 function snapshotCurrent(){
   try{
     if(currentModule==='writer'){
       savedSnapshot={type:'writer',id:writerId,name:document.getElementById('writerTitle').value,html:document.getElementById('writerPage').innerHTML};
     } else if(currentModule==='calc'){
-      savedSnapshot={type:'calc',id:calcId,name:document.getElementById('calcTitle').value,data:deepCloneCalc(calcData),styles:deepCloneCalc(calcStyles),merges:deepCloneCalc(calcMerges),widths:deepCloneCalc(calcWidths),freeze:calcFreeze,filter:deepCloneCalc(calcFilter),chart:captureChartState()};
+      savedSnapshot=captureCalcState();
     } else if(currentModule==='impress'){
       savedSnapshot={type:'impress',id:impressId,name:document.getElementById('impressTitle').value,slides:deepCloneCalc(slides)};
     }
   }catch(e){}
 }
-function applySnapshot(){
-  var s=savedSnapshot; if(!s)return;
+function applyStateData(s){
+  if(!s)return;
   if(s.type==='writer'){
     writerId=s.id;
     document.getElementById('writerTitle').value=s.name;
     document.getElementById('writerPage').innerHTML=s.html;
-    updateWriterStats(); markSaved('writer');
+    updateWriterStats();
   } else if(s.type==='calc'){
     calcId=s.id; calcData=deepCloneCalc(s.data); calcStyles=deepCloneCalc(s.styles||{});
     calcMerges=deepCloneCalc(s.merges||[]); calcWidths=deepCloneCalc(s.widths||{});
@@ -926,13 +955,17 @@ function applySnapshot(){
     renderCalc(); syncCalcToggles();
     var box=document.getElementById('chartBox');
     if(s.chart&&s.chart.visible&&getChartData())drawChart(); else { box.style.display='none'; box.innerHTML=''; }
-    markSaved('calc');
   } else if(s.type==='impress'){
     impressId=s.id; slides=deepCloneCalc(s.slides);
     currentSlide=Math.min(currentSlide,Math.max(slides.length-1,0));
     document.getElementById('impressTitle').value=s.name;
-    renderSlides(); renderSlide(); markSaved('impress');
+    renderSlides(); renderSlide();
   }
+}
+function applySnapshot(){
+  var s=savedSnapshot; if(!s)return;
+  applyStateData(s);
+  markSaved(s.type);
 }
 
 /* ================= WRITER ================= */
@@ -986,7 +1019,7 @@ document.getElementById('writerImgInput').addEventListener('change',function(){
 /* ================= CALC ================= */
 var calcId=null, calcData=[], calcStyles={}, calcSelected={r:0,c:0}, editingCell=null;
 var calcAnchor={r:0,c:0}, calcRange={r1:0,c1:0,r2:0,c2:0}, calcDrag=null, suppressCalcClick=false, calcClipboard=null;
-var calcMerges=[], calcWidths={}, calcFreeze=false, calcFilter=null, calcResizing=null;
+var calcMerges=[], calcWidths={}, calcFreeze=false, calcFilter=null, calcResizing=null, fxDirty=false;
 function defaultCalcData(){
   // planilha nova DO ZERO: grade vazia, igual ao LibreOffice
   var d=[],rows=18,cols=7;
@@ -1160,6 +1193,7 @@ function applySelectionClasses(){
   if(br&&h&&h.parentElement!==br)br.appendChild(h);
 }
 function selectCell(r,c,focus){
+  commitFxIfDirty();
   calcSelected={r:r,c:c}; calcAnchor={r:r,c:c}; calcRange={r1:r,c1:c,r2:r,c2:c};
   document.getElementById('cellRefLabel').textContent=colName(c)+(r+1);
   document.getElementById('fxInput').value=getRaw(r,c);
@@ -1168,6 +1202,7 @@ function selectCell(r,c,focus){
   if(focus){ var td=cellEl(r,c); if(td)td.focus(); }
 }
 function selectRangeTo(r,c){
+  commitFxIfDirty();
   calcSelected={r:r,c:c};
   calcRange=normalizeCalcRange(calcAnchor.r,calcAnchor.c,r,c);
   document.getElementById('cellRefLabel').textContent=colName(c)+(r+1);
@@ -1213,9 +1248,18 @@ function finishCellEdit(moveDown){
   renderCalc(); markUnsaved('calc');
   if(moveDown&&r+1<calcData.length)selectCell(r+1,c,true); else { var td=cellEl(r,c); if(td)td.focus(); }
 }
+function commitFxIfDirty(){
+  var fx=document.getElementById('fxInput');
+  if(!fxDirty&&!(fx&&document.activeElement===fx))return;
+  fxDirty=false;
+  var r=calcSelected.r, c=calcSelected.c;
+  if(fx&&calcData[r]&&fx.value!==getRaw(r,c)){ calcData[r][c]=fx.value; renderCalc(); markUnsaved('calc'); }
+}
 document.getElementById('fxInput').addEventListener('keydown',function(e){
-  if(e.key==='Enter'){ e.preventDefault(); var r=calcSelected.r,c=calcSelected.c; calcData[r][c]=this.value; renderCalc(); markUnsaved('calc'); selectCell(r,c,true); }
+  if(e.key==='Enter'){ e.preventDefault(); fxDirty=false; var r=calcSelected.r,c=calcSelected.c; calcData[r][c]=this.value; renderCalc(); markUnsaved('calc'); selectCell(r,c,true); }
 });
+document.getElementById('fxInput').addEventListener('input',function(){ fxDirty=true; scheduleCalcDraft(); });
+document.getElementById('fxInput').addEventListener('blur',function(){ commitFxIfDirty(); });
 document.getElementById('fxInput').addEventListener('focus',function(){ this.select(); });
 document.addEventListener('mouseup',function(){ endCalcDrag(); });
 document.addEventListener('mousemove',function(e){
@@ -1458,6 +1502,7 @@ function chartCellNum(r,c){
 }
 function getChartData(){
   finishCellEdit(false);
+  commitFxIfDirty();
   var r1,r2,c1,c2;
   if(calcRange.r1!==calcRange.r2||calcRange.c1!==calcRange.c2){
     r1=calcRange.r1; c1=calcRange.c1; r2=calcRange.r2; c2=calcRange.c2;

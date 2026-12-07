@@ -93,7 +93,10 @@ ele aparece depois em **Documentos recentes** na tela inicial.
 Nada é salvo sozinho: você escolhe. Se tentar sair, abrir outro documento ou
 criar um novo com alterações não salvas, o DiogOffice pergunta
 **Salvar / Não salvar / Cancelar** — e pelo menu **Arquivo → Descartar alterações**
-você volta para a última versão salva. O gráfico criado na planilha é salvo
+você volta para a última versão salva. Como segurança, alterações da planilha
+também ficam num **rascunho automático**: se fechar sem apertar Salvar, ao
+reabrir aparece “Rascunho restaurado ✓” com o que você tinha digitado (aí é só
+apertar Salvar); escolher **Não salvar/Descartar** apaga o rascunho. O gráfico criado na planilha é salvo
 junto com ela e reaparece ao reabrir; também pode exportá-lo como imagem
 (**Salvar gráfico (PNG)** ou **(SVG)** nos controles do gráfico).
 
