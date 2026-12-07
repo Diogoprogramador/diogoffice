@@ -32,7 +32,7 @@ Tela inicial (Start Center) igual à do LibreOffice, com 3 módulos:
 - **Arrastar o quadradinho verde** no canto da seleção **preenche para baixo/direita**, ajustando as referências das fórmulas (ex.: `=B2*2` → `=B3*2`)
 - `Ctrl+C` / `Ctrl+X` / `Ctrl+V` copiar, recortar e colar intervalos · `Shift`+setas seleciona · `Delete` limpa a seleção · botões **A→Z / Z→A** ordenam o intervalo
 - **Mesclar/desmesclar células**, inserir linha acima e coluna à esquerda, excluir linhas/colunas selecionadas, **congelar linha superior**, **filtro automático** por coluna e **arrastar a borda do cabeçalho para mudar a largura** da coluna
-- **Gráficos completos** (selecione os dados e toque em 📊 Gráfico): colunas e barras — agrupadas, empilhadas e 100% empilhadas —, linhas, área, pizza, rosca, dispersão (XY) e radar, com mostrar valores, **linhas de grade (valores)**, **linha de tendência**, eixos, títulos do gráfico e dos eixos, e legenda em cima/embaixo
+- **Gráficos completos** (selecione os dados e toque em 📊 Gráfico): colunas e barras — agrupadas, empilhadas e 100% empilhadas —, **colunas/barras/linhas/pizza 3D**, linhas, área, pizza, rosca, dispersão (XY) e radar, com mostrar valores, **linhas de grade (valores)**, **linha de tendência**, eixos, títulos do gráfico e dos eixos, e legenda em cima/embaixo
 - Importa `.csv` e planilhas **`.xlsx`** do Excel/LibreOffice (primeira planilha, com valores, textos e fórmulas simples) e exporta `.csv`
 - **Nova planilha em branco** por padrão (cartão Calc, **Novo** ou Arquivo → Nova planilha em branco); a planilha de exemplo dos alunos fica em Arquivo → Nova planilha de exemplo
 
@@ -57,6 +57,23 @@ python3 -m http.server 8000
 ```
 
 Não precisa instalar nada: é um único `index.html` com HTML, CSS e JavaScript puro.
+
+## 📲 Instalar como app (grátis, via GitHub Pages)
+
+O DiogOffice é um **PWA**: dá para instalar no celular e no computador
+**de graça**, direto do site hospedado no GitHub Pages — sem Play Store,
+sem taxa nenhuma.
+
+1. Abra https://Diogoprogramador.github.io/diogoffice/ no Chrome/Android ou no PC
+2. Toque em **📲 Instalar app grátis** (ou no ícone de instalar da barra do navegador)
+3. Pronto: o ícone do **D** fica na tela inicial e abre em tela cheia, como um app
+
+No iPhone (Safari): Compartilhar → **Adicionar à Tela de Início**.
+
+Depois da primeira abertura, o app funciona **também offline**
+(o `service-worker.js` guarda os arquivos no aparelho). Para publicar uma
+nova versão, basta dar push no GitHub — as páginas usam rede primeiro e
+atualizam sozinhas na próxima abertura online.
 
 ## 🌍 Idiomas — Português ⇄ العربية
 
@@ -119,9 +136,12 @@ Writer `.html`/`.txt`, Calc `.csv`, Impress `.json`, e PDF pela impressão.
 
 ```text
 diogoffice/
-├── index.html   ← o app completo (Writer + Calc + Impress)
-├── LICENSE      ← licença MIT (grátis para todos)
-├── README.md    ← este arquivo
+├── index.html            ← o app completo (Writer + Calc + Impress)
+├── manifest.webmanifest  ← nome/ícone do app instalável (PWA)
+├── service-worker.js     ← cache para funcionar offline
+├── icon-512.png          ← ícone do app (192 e 180 também)
+├── LICENSE               ← licença MIT (grátis para todos)
+├── README.md             ← este arquivo
 └── .gitignore
 ```
 

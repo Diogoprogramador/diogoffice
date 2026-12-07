@@ -4,6 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>DiogOffice — Suíte de Escritório</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f766e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="DiogOffice">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
 <style>
   *{margin:0;padding:0;box-sizing:border-box}
   :root{
@@ -197,6 +205,7 @@
       </div>
       <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
         <select class="lang-select" onchange="setLang(this.value)" title="Idioma / اللغة"><option value="pt">🇧🇷 Português</option><option value="ar">العربية</option></select>
+        <button class="btn light" id="installBtn" style="display:none" onclick="installApp()">📲 Instalar app grátis</button>
         <button class="btn light" onclick="document.getElementById('fileOpen').click()">📂 Abrir arquivo</button>
         <button class="btn light" onclick="showHelp()">❓ Ajuda</button>
       </div>
@@ -654,6 +663,9 @@ var AR = {
   'Colunas agrupadas': 'أعمدة مجمّعة', 'Colunas empilhadas': 'أعمدة مكدّسة', 'Colunas 100% empilhadas': 'أعمدة مكدّسة 100%',
   'Barras agrupadas': 'أشرطة مجمّعة', 'Barras empilhadas': 'أشرطة مكدّسة', 'Barras 100% empilhadas': 'أشرطة مكدّسة 100%',
   'Linhas': 'خطوط', 'Área': 'منطقة', 'Pizza': 'دائري', 'Rosca': 'حلقي', 'Dispersão (XY)': 'انتشار (XY)', 'Radar': 'رادار',
+  'Colunas 3D': 'أعمدة ثلاثية الأبعاد', 'Colunas 3D empilhadas': 'أعمدة ثلاثية الأبعاد مكدّسة',
+  'Barras 3D': 'أشرطة ثلاثية الأبعاد', 'Linhas 3D': 'خطوط ثلاثية الأبعاد', 'Pizza 3D': 'دائري ثلاثي الأبعاد',
+  '📲 Instalar app grátis': '📲 تثبيت التطبيق مجانًا',
   'Inserir gráfico (colunas, barras, linhas, pizza...)': 'إدراج مخطط (أعمدة، أشرطة، خطوط، دائري...)',
   'Selecione um intervalo com números para criar o gráfico.': 'حدّد نطاقًا يحتوي على أرقام لإنشاء المخطط.',
   'Sem valores para pizza': 'لا قيم للمخطط الدائري',
@@ -1494,6 +1506,11 @@ var chartShowValues=true, chartShowLegend=true;
 var chartShowGrid=true, chartShowTrend=false, chartShowAxes=true, chartLegendPos='baixo';
 var chartTitle='', chartAxisValTitle='', chartAxisCatTitle='';
 function chartFmt(v){ return String(Math.round(v*100)/100); }
+function chartShade(hex,amt){
+  var n=parseInt(hex.slice(1),16),r=(n>>16)&255,g=(n>>8)&255,b=n&255;
+  function adj(v){ v=Math.round(v*(1+amt)); return Math.max(0,Math.min(255,v)); }
+  return 'rgb('+adj(r)+','+adj(g)+','+adj(b)+')';
+}
 function chartCellNum(r,c){
   var v=computeCell(r,c,new Set());
   if(typeof v==='number')return v;
@@ -1544,7 +1561,7 @@ function seriesLegendItems(series){ return series.map(function(s,i){ return {nam
 function drawChart(){
   var data=getChartData();
   if(!data){ toast('Selecione um intervalo com números para criar o gráfico.'); return; }
-  var types=[['colunas','Colunas agrupadas'],['colunasEmpilhadas','Colunas empilhadas'],['colunas100','Colunas 100% empilhadas'],['barras','Barras agrupadas'],['barrasEmpilhadas','Barras empilhadas'],['barras100','Barras 100% empilhadas'],['linhas','Linhas'],['area','Área'],['pizza','Pizza'],['rosca','Rosca'],['dispersao','Dispersão (XY)'],['radar','Radar']];
+  var types=[['colunas','Colunas agrupadas'],['colunasEmpilhadas','Colunas empilhadas'],['colunas100','Colunas 100% empilhadas'],['colunas3d','Colunas 3D'],['colunas3dEmpilhadas','Colunas 3D empilhadas'],['barras','Barras agrupadas'],['barrasEmpilhadas','Barras empilhadas'],['barras100','Barras 100% empilhadas'],['barras3d','Barras 3D'],['linhas','Linhas'],['linhas3d','Linhas 3D'],['area','Área'],['pizza','Pizza'],['pizza3d','Pizza 3D'],['rosca','Rosca'],['dispersao','Dispersão (XY)'],['radar','Radar']];
   var opts=types.map(function(tp){ return '<option value="'+tp[0]+'"'+(tp[0]===currentChartType?' selected':'')+'>'+esc(t(tp[1]))+'</option>'; }).join('');
   var box=document.getElementById('chartBox');
   var inpSt='border:1px solid #d1d5db;border-radius:8px;padding:7px 9px;font-size:14px';
@@ -1629,7 +1646,7 @@ function exportChartPNG(){
 }
 function buildChartSVG(type,data){
   var W=780,H=430;
-  if(type==='pizza'||type==='rosca')return pieChartSVG(type,data,W,H);
+  if(type==='pizza'||type==='rosca'||type==='pizza3d')return pieChartSVG(type,data,W,H);
   if(type==='dispersao')return scatterChartSVG(data,W,H);
   if(type==='radar')return radarChartSVG(data,W,H);
   return cartesianChartSVG(type,data,W,H);
@@ -1677,18 +1694,24 @@ function cartesianChartSVG(type,data,W,H){
     }
     return v;
   }
-  if(!isBar&&(type==='colunas'||type==='colunasEmpilhadas'||type==='colunas100')){
+  if(!isBar&&type.indexOf('colunas')===0){
     var gW=plotW/data.cats.length;
     data.cats.forEach(function(cat,i){
       var cx=L+gW*i+gW/2;
       if(chartShowAxes)s+='<text x="'+cx.toFixed(1)+'" y="'+(T+plotH+20)+'" font-size="11" fill="#334155" text-anchor="middle">'+esc(trunc(cat))+'</text>';
       if(isStacked){
-        var bw=Math.min(56,gW*0.55),posB=0,negB=0;
+        var bw=Math.min(56,gW*0.55),posB=0,negB=0,topSi=-1;
+        data.series.forEach(function(s3,si3){ if(catVal(i,si3))topSi=si3; });
         data.series.forEach(function(ser,si){
           var v=catVal(i,si); if(!v)return;
           var base=v>=0?posB:negB;
           var y1=Y(base),y2=Y(base+v);
           s+='<rect x="'+(cx-bw/2).toFixed(1)+'" y="'+Math.min(y1,y2).toFixed(1)+'" width="'+bw+'" height="'+Math.max(1,Math.abs(y2-y1)).toFixed(1)+'" fill="'+CHART_COLORS[si%CHART_COLORS.length]+'" stroke="#fff" stroke-width="1"/>';
+          if(type.indexOf('3d')>=0){
+            var segTopY=Math.min(y1,y2),segH=Math.max(1,Math.abs(y2-y1)),colS=CHART_COLORS[si%CHART_COLORS.length];
+            s+='<polygon points="'+(cx+bw/2).toFixed(1)+','+segTopY.toFixed(1)+' '+(cx+bw/2+12).toFixed(1)+','+(segTopY-12).toFixed(1)+' '+(cx+bw/2+12).toFixed(1)+','+(segTopY+segH-12).toFixed(1)+' '+(cx+bw/2).toFixed(1)+','+(segTopY+segH).toFixed(1)+'" fill="'+chartShade(colS,-0.28)+'"/>';
+            if(si===topSi)s+='<polygon points="'+(cx-bw/2).toFixed(1)+','+segTopY.toFixed(1)+' '+(cx-bw/2+12).toFixed(1)+','+(segTopY-12).toFixed(1)+' '+(cx+bw/2+12).toFixed(1)+','+(segTopY-12).toFixed(1)+' '+(cx+bw/2).toFixed(1)+','+segTopY.toFixed(1)+'" fill="'+chartShade(colS,0.3)+'"/>';
+          }
           if(chartShowValues&&Math.abs(y2-y1)>16)s+='<text x="'+cx.toFixed(1)+'" y="'+((y1+y2)/2+4).toFixed(1)+'" font-size="11" fill="#fff" text-anchor="middle">'+chartFmt(data.series[si].values[i])+'</text>';
           if(v>=0)posB+=v; else negB+=v;
         });
@@ -1698,6 +1721,11 @@ function cartesianChartSVG(type,data,W,H){
           var v=ser.values[i]; if(v==null)return;
           var x=cx-totW/2+si*bw2,yt=Y(Math.max(v,0)),yh=Math.abs(Y(v)-Y(0));
           s+='<rect x="'+x.toFixed(1)+'" y="'+yt.toFixed(1)+'" width="'+Math.max(2,bw2-3)+'" height="'+Math.max(1,yh).toFixed(1)+'" fill="'+CHART_COLORS[si%CHART_COLORS.length]+'"/>';
+          if(type.indexOf('3d')>=0){
+            var colG=CHART_COLORS[si%CHART_COLORS.length],barWc=Math.max(2,bw2-3);
+            s+='<polygon points="'+x.toFixed(1)+','+yt.toFixed(1)+' '+(x+12).toFixed(1)+','+(yt-12).toFixed(1)+' '+(x+barWc+12).toFixed(1)+','+(yt-12).toFixed(1)+' '+(x+barWc).toFixed(1)+','+yt.toFixed(1)+'" fill="'+chartShade(colG,0.3)+'"/>';
+            s+='<polygon points="'+(x+barWc).toFixed(1)+','+yt.toFixed(1)+' '+(x+barWc+12).toFixed(1)+','+(yt-12).toFixed(1)+' '+(x+barWc+12).toFixed(1)+','+(yt-12+Math.max(1,yh)).toFixed(1)+' '+(x+barWc).toFixed(1)+','+(yt+Math.max(1,yh)).toFixed(1)+'" fill="'+chartShade(colG,-0.28)+'"/>';
+          }
           if(chartShowValues)s+='<text x="'+(x+bw2/2).toFixed(1)+'" y="'+(Y(v)+(v>=0?-5:14)).toFixed(1)+'" font-size="11" fill="#334155" text-anchor="middle">'+chartFmt(v)+'</text>';
         });
       }
@@ -1722,12 +1750,18 @@ function cartesianChartSVG(type,data,W,H){
         data.series.forEach(function(ser,si){
           var v=ser.values[i]; if(v==null)return;
           var y=cy-totH/2+si*bh2;
-          s+='<rect x="'+X(Math.min(v,0)).toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+Math.max(1,Math.abs(X(v)-X(0))).toFixed(1)+'" height="'+Math.max(2,bh2-3)+'" fill="'+CHART_COLORS[si%CHART_COLORS.length]+'"/>';
+          var rx=X(Math.min(v,0)),rw=Math.max(1,Math.abs(X(v)-X(0))),rh=Math.max(2,bh2-3);
+          s+='<rect x="'+rx.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+rw.toFixed(1)+'" height="'+rh+'" fill="'+CHART_COLORS[si%CHART_COLORS.length]+'"/>';
+          if(type==='barras3d'){
+            var colB=CHART_COLORS[si%CHART_COLORS.length];
+            s+='<polygon points="'+rx.toFixed(1)+','+y.toFixed(1)+' '+(rx+14).toFixed(1)+','+(y-12).toFixed(1)+' '+(rx+rw+14).toFixed(1)+','+(y-12).toFixed(1)+' '+(rx+rw).toFixed(1)+','+y.toFixed(1)+'" fill="'+chartShade(colB,0.3)+'"/>';
+            s+='<polygon points="'+(rx+rw).toFixed(1)+','+y.toFixed(1)+' '+(rx+rw+14).toFixed(1)+','+(y-12).toFixed(1)+' '+(rx+rw+14).toFixed(1)+','+(y+rh-12).toFixed(1)+' '+(rx+rw).toFixed(1)+','+(y+rh).toFixed(1)+'" fill="'+chartShade(colB,-0.28)+'"/>';
+          }
           if(chartShowValues)s+='<text x="'+(X(v)+(v>=0?6:-6)).toFixed(1)+'" y="'+(y+bh2/2+4).toFixed(1)+'" font-size="11" fill="#334155" text-anchor="'+(v>=0?'start':'end')+'">'+chartFmt(v)+'</text>';
         });
       }
     });
-  } else if(type==='linhas'||type==='area'){
+  } else if(type==='linhas'||type==='linhas3d'||type==='area'){
     var gW2=plotW/data.cats.length;
     data.cats.forEach(function(cat,i){
       var cx2=L+gW2*i+gW2/2;
@@ -1741,6 +1775,10 @@ function cartesianChartSVG(type,data,W,H){
       if(type==='area'){
         var baseY=Y(Math.max(minV,Math.min(0,maxV)));
         s+='<polygon points="'+line+' '+pts[pts.length-1].x.toFixed(1)+','+baseY.toFixed(1)+' '+pts[0].x.toFixed(1)+','+baseY.toFixed(1)+'" fill="'+col+'" opacity="0.35"/>';
+      }
+      if(type==='linhas3d'){
+        var shadowLine=pts.map(function(p){ return (p.x+10).toFixed(1)+','+(p.y-10).toFixed(1); }).join(' ');
+        s+='<polyline points="'+shadowLine+'" fill="none" stroke="'+chartShade(col,-0.35)+'" stroke-width="3" opacity="0.55"/>';
       }
       s+='<polyline points="'+line+'" fill="none" stroke="'+col+'" stroke-width="3"/>';
       pts.forEach(function(p){
@@ -1786,26 +1824,37 @@ function pieChartSVG(type,data,W,H){
   var vals=data.series[0].values,items=[],total=0;
   data.cats.forEach(function(cat,i){ var v=vals[i]; if(v!=null&&v>0){ items.push({name:cat,v:v}); total+=v; } });
   if(!items.length||!total)return '<p>'+esc(t('Sem valores para pizza'))+'</p>';
-  var cx=250,cy=205,R=155,r0=type==='rosca'?84:0,start=-Math.PI/2;
-  var s='<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" style="max-width:780px;height:auto;display:block;font-family:inherit">';
+  var is3d=type==='pizza3d';
+  var cx=250,cy=205,R=155,r0=type==='rosca'?84:0,depth=is3d?20:0,cyT=cy-depth;
+  var start=-Math.PI/2;
   items.forEach(function(it,idx){
-    var ang=it.v/total*Math.PI*2,end=start+ang,large=ang>Math.PI?1:0,col=CHART_COLORS[idx%CHART_COLORS.length];
-    var x1=cx+R*Math.cos(start),y1=cy+R*Math.sin(start),x2=cx+R*Math.cos(end),y2=cy+R*Math.sin(end);
+    it.start=start; it.end=start+it.v/total*Math.PI*2; it.large=(it.end-it.start)>Math.PI?1:0;
+    it.color=CHART_COLORS[idx%CHART_COLORS.length]; start=it.end;
+  });
+  var s='<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" style="max-width:780px;height:auto;display:block;font-family:inherit">';
+  if(is3d){
+    items.forEach(function(it){
+      var tx1=cx+R*Math.cos(it.start),ty1=cyT+R*Math.sin(it.start),tx2=cx+R*Math.cos(it.end),ty2=cyT+R*Math.sin(it.end);
+      var bx2=cx+R*Math.cos(it.end),by2=cy+R*Math.sin(it.end),bx1=cx+R*Math.cos(it.start),by1=cy+R*Math.sin(it.start);
+      s+='<path d="M '+tx1.toFixed(1)+' '+ty1.toFixed(1)+' A '+R+' '+R+' 0 '+it.large+' 1 '+tx2.toFixed(1)+' '+ty2.toFixed(1)+' L '+bx2.toFixed(1)+' '+by2.toFixed(1)+' A '+R+' '+R+' 0 '+it.large+' 0 '+bx1.toFixed(1)+' '+by1.toFixed(1)+' Z" fill="'+chartShade(it.color,-0.32)+'" stroke="#fff" stroke-width="1.5"/>';
+    });
+  }
+  items.forEach(function(it){
+    var start=it.start,end=it.end,large=it.large,col=it.color;
+    var x1=cx+R*Math.cos(start),y1=cyT+R*Math.sin(start),x2=cx+R*Math.cos(end),y2=cyT+R*Math.sin(end);
     if(!r0){
-      s+='<path d="M '+cx+' '+cy+' L '+x1.toFixed(1)+' '+y1.toFixed(1)+' A '+R+' '+R+' 0 '+large+' 1 '+x2.toFixed(1)+' '+y2.toFixed(1)+' Z" fill="'+col+'" stroke="#fff" stroke-width="2"/>';
+      s+='<path d="M '+cx+' '+cyT+' L '+x1.toFixed(1)+' '+y1.toFixed(1)+' A '+R+' '+R+' 0 '+large+' 1 '+x2.toFixed(1)+' '+y2.toFixed(1)+' Z" fill="'+col+'" stroke="#fff" stroke-width="2"/>';
     } else {
-      var ix2=cx+r0*Math.cos(end),iy2=cy+r0*Math.sin(end),ix1=cx+r0*Math.cos(start),iy1=cy+r0*Math.sin(start);
+      var ix2=cx+r0*Math.cos(end),iy2=cyT+r0*Math.sin(end),ix1=cx+r0*Math.cos(start),iy1=cyT+r0*Math.sin(start);
       s+='<path d="M '+x1.toFixed(1)+' '+y1.toFixed(1)+' A '+R+' '+R+' 0 '+large+' 1 '+x2.toFixed(1)+' '+y2.toFixed(1)+' L '+ix2.toFixed(1)+' '+iy2.toFixed(1)+' A '+r0+' '+r0+' 0 '+large+' 0 '+ix1.toFixed(1)+' '+iy1.toFixed(1)+' Z" fill="'+col+'" stroke="#fff" stroke-width="2"/>';
     }
     if(chartShowValues){
-      var mid=(start+end)/2,lx=cx+(R+20)*Math.cos(mid),ly=cy+(R+20)*Math.sin(mid);
-      s+='<line x1="'+(cx+R*Math.cos(mid)).toFixed(1)+'" y1="'+(cy+R*Math.sin(mid)).toFixed(1)+'" x2="'+lx.toFixed(1)+'" y2="'+ly.toFixed(1)+'" stroke="#64748b" stroke-width="1.5"/>';
+      var mid=(start+end)/2,lx=cx+(R+20)*Math.cos(mid),ly=cyT+(R+20)*Math.sin(mid);
+      s+='<line x1="'+(cx+R*Math.cos(mid)).toFixed(1)+'" y1="'+(cyT+R*Math.sin(mid)).toFixed(1)+'" x2="'+lx.toFixed(1)+'" y2="'+ly.toFixed(1)+'" stroke="#64748b" stroke-width="1.5"/>';
       s+='<text x="'+lx.toFixed(1)+'" y="'+(ly+4).toFixed(1)+'" font-size="12" font-weight="700" fill="#334155" text-anchor="'+(Math.cos(mid)>=0?'start':'end')+'">'+Math.round(it.v/total*100)+'%</text>';
     }
-    it.color=col;
-    start=end;
   });
-  if(r0)s+='<text x="'+cx+'" y="'+(cy+5)+'" font-size="18" font-weight="800" fill="#334155" text-anchor="middle">'+chartFmt(total)+'</text>';
+  if(r0)s+='<text x="'+cx+'" y="'+(cyT+5)+'" font-size="18" font-weight="800" fill="#334155" text-anchor="middle">'+chartFmt(total)+'</text>';
   s+='</svg>';
   if(chartShowLegend){
     s+='<div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:13px">'+items.map(function(it){
@@ -2141,6 +2190,28 @@ function preparePrint(){
 }
 function printCurrent(){ preparePrint(); setTimeout(function(){window.print();},50); }
 window.addEventListener('beforeprint',function(){ if(currentModule!=='start'&&!document.getElementById('printArea').innerHTML)preparePrint(); });
+
+/* ================= App instalável (PWA, grátis no GitHub Pages) ================= */
+if('serviceWorker' in navigator&&window.location.protocol.indexOf('http')===0){
+  window.addEventListener('load',function(){ navigator.serviceWorker.register('service-worker.js').catch(function(){}); });
+}
+var deferredInstallPrompt=null;
+window.addEventListener('beforeinstallprompt',function(e){
+  e.preventDefault(); deferredInstallPrompt=e;
+  var b=document.getElementById('installBtn'); if(b)b.style.display='';
+});
+function installApp(){
+  if(!deferredInstallPrompt)return;
+  deferredInstallPrompt.prompt();
+  deferredInstallPrompt.userChoice.then(function(){
+    deferredInstallPrompt=null;
+    var b=document.getElementById('installBtn'); if(b)b.style.display='none';
+  });
+}
+window.addEventListener('appinstalled',function(){
+  deferredInstallPrompt=null;
+  var b=document.getElementById('installBtn'); if(b)b.style.display='none';
+});
 
 /* ================= Início ================= */
 applyLang(currentLang);
