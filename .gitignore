@@ -9,6 +9,9 @@ Desktop.ini
 *.swp
 *~
 
+# Arquivo .desktop é gerado pelo instalador na máquina de cada usuário
+DiogOffice.desktop
+
 # Logs e temporários
 *.log
 *.tmp

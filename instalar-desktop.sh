@@ -14,7 +14,8 @@ for f in index.html manifest.webmanifest service-worker.js icon-512.png icon-192
 done
 chmod +x "$DEST/diogoffice-desktop.sh" "$DEST/instalar-desktop.sh" 2>/dev/null || true
 
-DESKTOP_DIR="$(xdg-user-dir DESKTOP 2>/dev/null || echo "$HOME/Desktop")"
+DESKTOP_DIR="$(xdg-user-dir DESKTOP 2>/dev/null)"
+[ -n "$DESKTOP_DIR" ] || DESKTOP_DIR="$HOME/Desktop"
 mkdir -p "$DESKTOP_DIR"
 
 criar_desktop() {
