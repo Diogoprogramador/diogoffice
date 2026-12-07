@@ -114,7 +114,11 @@
   .calc-table{border-collapse:collapse;background:#fff;box-shadow:0 4px 18px rgba(0,0,0,.08)}
   .calc-table th{background:#e8eef3;color:#334155;font-size:12px;padding:7px 10px;border:1px solid #cbd5e1;position:sticky;top:0;z-index:2;min-width:34px}
   .calc-table th.rowhead{left:0;position:sticky;z-index:3}
-  .calc-table td.cell{border:1px solid #dbe2ea;min-width:130px;max-width:260px;padding:7px 10px;font-size:14px;outline:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:34px;position:relative;user-select:none;-webkit-user-select:none;cursor:cell}
+  .calc-table td.cell{border:1px solid #dbe2ea;min-width:40px;padding:7px 10px;font-size:14px;outline:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:34px;position:relative;user-select:none;-webkit-user-select:none;cursor:cell}
+  .calc-table td.cell.merged{text-align:center;vertical-align:middle}
+  .calc-table.freeze-top tr:nth-child(2) td{position:sticky;top:35px;z-index:3;background:#e8eef3}
+  .calc-table.freeze-top th{top:0;z-index:7}
+  .col-resize{position:absolute;right:0;top:0;width:9px;height:100%;cursor:col-resize;z-index:8}
   .calc-table td.cell:hover{background:#bbf7d0}
   .calc-table td.cell.in-range{background:#4ade80!important;color:#052e16}
   .calc-table td.cell.selected{outline:4px solid #14532d;outline-offset:-4px;background:#15803d!important;color:#fff;font-weight:800}
@@ -347,11 +351,19 @@
     </div></div>
     <div class="menu-item"><button>Editar</button><div class="dropdown">
       <button onclick="clearSelectedCell()">Limpar célula selecionada <small>Del</small></button>
+      <button onclick="deleteCalcRows()">Excluir linhas selecionadas</button>
+      <button onclick="deleteCalcCols()">Excluir colunas selecionadas</button>
       <button onclick="clearCalcAll()">Limpar planilha inteira</button>
     </div></div>
     <div class="menu-item"><button>Inserir</button><div class="dropdown">
       <button onclick="addCalcRow()">Nova linha no fim</button>
       <button onclick="addCalcCol()">Nova coluna no fim</button>
+      <button onclick="insertCalcRowAt(calcRange.r1)">Linha acima</button>
+      <button onclick="insertCalcColAt(calcRange.c1)">Coluna à esquerda</button>
+      <button onclick="mergeCalcCells()">Mesclar células</button>
+      <button onclick="unmergeCalcCells()">Desmesclar células</button>
+      <button onclick="toggleFreezeTop()">Congelar linha superior</button>
+      <button onclick="toggleAutoFilter()">Filtro automático</button>
       <button onclick="insertCalcFunction('SOMA')">Soma =SOMA(B2:B4)</button>
       <button onclick="insertCalcFunction('MEDIA')">Média =MÉDIA(B2:B4)</button>
       <button onclick="drawChart()">Inserir gráfico (colunas, barras, linhas, pizza...)</button>
@@ -376,6 +388,10 @@
     <input type="color" value="#fef9c3" onchange="setCellBg(this.value)" title="Cor de fundo da célula">
     <button class="tbtn wide" title="Ordenar crescente (A-Z)" onclick="sortCalcRange(1)">A→Z</button>
     <button class="tbtn wide" title="Ordenar decrescente (Z-A)" onclick="sortCalcRange(-1)">Z→A</button>
+    <span class="tsep"></span>
+    <button class="tbtn wide" id="mergeBtn" title="Mesclar células" onclick="mergeCalcCells()">▭ Mesclar</button>
+    <button class="tbtn wide" id="freezeBtn" title="Congelar linha superior" onclick="toggleFreezeTop()">❄ Congelar</button>
+    <button class="tbtn wide" id="filterBtn" title="Filtro automático" onclick="toggleAutoFilter()">⏷ Filtro</button>
     <span class="tsep"></span>
     <button class="tbtn wide" onclick="addCalcRow()">+ Linha</button>
     <button class="tbtn wide" onclick="addCalcCol()">+ Coluna</button>
@@ -596,6 +612,14 @@ var AR = {
   '📊 Gráfico de barras — DiogOffice Calc': '📊 مخطط أعمدة — DiogOffice Calc', 'Fechar gráfico': 'إغلاق المخطط',
   'Soma das constantes:': 'مجموع الثوابت:', 'Slide': 'شريحة', 'de': 'من',
   'Série': 'سلسلة',
+  'Linha de tendência': 'خط الاتجاه', 'Linhas de grade (valores)': 'خطوط الشبكة (القيم)', 'Eixos': 'المحاور',
+  'Título do gráfico': 'عنوان المخطط', 'Título do eixo de valores': 'عنوان محور القيم', 'Título do eixo de categorias': 'عنوان محور الفئات',
+  'Legenda embaixo': 'وسيلة الإيضاح في الأسفل', 'Legenda em cima': 'وسيلة الإيضاح في الأعلى',
+  'Linha acima': 'صف في الأعلى', 'Coluna à esquerda': 'عمود في اليسار',
+  'Mesclar células': 'دمج الخلايا', 'Desmesclar células': 'إلغاء دمج الخلايا',
+  'Excluir linhas selecionadas': 'حذف الصفوف المحددة', 'Excluir colunas selecionadas': 'حذف الأعمدة المحددة',
+  'Congelar linha superior': 'تجميد الصف العلوي', 'Filtro automático': 'مرشح تلقائي',
+  'Filtrar a coluna': 'تصفية العمود', 'por texto (vazio limpa):': 'حسب النص (فارغ للمسح):',
   'Soma:': 'المجموع:', 'Média:': 'المتوسط:', 'Contagem:': 'العدد:',
   'Arraste para preencher (copiar para baixo/direita)': 'اسحب للملء (النسخ لأسفل/لليمين)',
   'Ordenar crescente (A-Z)': 'فرز تصاعدي (A-Z)', 'Ordenar decrescente (Z-A)': 'فرز تنازلي (Z-A)',
@@ -749,7 +773,7 @@ function openDoc(type,id){
   s[type].forEach(function(d){ if(d.id===id)doc=d; });
   if(!doc){ toast('Documento não encontrado.'); return; }
   if(type==='writer') startWriter(doc.id, doc.name, doc.html||'');
-  else if(type==='calc') startCalc(doc.id, doc.name, doc.data||defaultCalcData(), doc.styles||{});
+  else if(type==='calc') startCalc(doc.id, doc.name, doc.data||defaultCalcData(), doc.styles||{}, {merges:doc.merges||[],widths:doc.widths||{},freeze:!!doc.freeze,filter:doc.filter||null});
   else if(type==='impress') startImpress(doc.id, doc.name, doc.slides&&doc.slides.length?doc.slides:newImpressSlides());
 }
 function saveCurrent(silent){
@@ -760,7 +784,7 @@ function saveCurrent(silent){
   } else if(currentModule==='calc'){
     finishCellEdit(false);
     var n2=(document.getElementById('calcTitle').value||t('Planilha sem título')).trim()||t('Planilha sem título');
-    upsertDoc('calc',{id:calcId,type:'calc',name:n2,data:calcData,styles:calcStyles});
+    upsertDoc('calc',{id:calcId,type:'calc',name:n2,data:calcData,styles:calcStyles,merges:calcMerges,widths:calcWidths,freeze:calcFreeze,filter:calcFilter});
     markSaved('calc'); if(!silent)toast('Calc salvo ✓');
   } else if(currentModule==='impress'){
     updateCurrentSlide(true);
@@ -821,6 +845,7 @@ document.getElementById('writerImgInput').addEventListener('change',function(){
 /* ================= CALC ================= */
 var calcId=null, calcData=[], calcStyles={}, calcSelected={r:0,c:0}, editingCell=null;
 var calcAnchor={r:0,c:0}, calcRange={r1:0,c1:0,r2:0,c2:0}, calcDrag=null, suppressCalcClick=false, calcClipboard=null;
+var calcMerges=[], calcWidths={}, calcFreeze=false, calcFilter=null, calcResizing=null;
 function defaultCalcData(){
   var d=currentLang==='ar' ? [['الحالة','الكمية','النسبة المئوية'],['الناجحون','18','=B2/$B$5'],['الاستدراك','5','=B3/$B$5'],['الراسبون','2','=B4/$B$5'],['المجموع','=SOMA(B2:B4)','=SOMA(C2:C4)']] : [['Situação','Quantidade','Porcentagem'],['Aprovados','18','=B2/$B$5'],['Recuperação','5','=B3/$B$5'],['Reprovados','2','=B4/$B$5'],['Total','=SOMA(B2:B4)','=SOMA(C2:C4)']];
   var rows=18, cols=7;
@@ -831,13 +856,15 @@ function defaultCalcStyles(){
   var st={}; ['1,2','2,2','3,2'].forEach(function(k){ st[k]={pct:true}; }); st['0,0']={bold:true,bg:'#dbeafe'}; st['0,1']={bold:true,bg:'#dbeafe'}; st['0,2']={bold:true,bg:'#dbeafe'}; st['4,0']={bold:true,bg:'#f1f5f9'}; st['4,1']={bold:true,bg:'#f1f5f9'}; st['4,2']={bold:true,bg:'#f1f5f9'};
   return st;
 }
-function startCalc(id,name,data,styles){
+function startCalc(id,name,data,styles,extra){
   calcId=id||uid(); calcData=data&&data.length?data:defaultCalcData(); calcStyles=styles||{};
+  extra=extra||{};
+  calcMerges=extra.merges||[]; calcWidths=extra.widths||{}; calcFreeze=!!extra.freeze; calcFilter=extra.filter||null;
   var cols=calcData[0]?calcData[0].length:7;
   calcData.forEach(function(row){ while(row.length<cols)row.push(''); });
   document.getElementById('calcTitle').value=name||t('Planilha sem título');
   document.getElementById('chartBox').style.display='none';
-  calcSelected={r:0,c:0}; calcAnchor={r:0,c:0}; calcRange={r1:0,c1:0,r2:0,c2:0}; calcDrag=null; showView('calc'); renderCalc(); markSaved('calc');
+  calcSelected={r:0,c:0}; calcAnchor={r:0,c:0}; calcRange={r1:0,c1:0,r2:0,c2:0}; calcDrag=null; showView('calc'); renderCalc(); syncCalcToggles(); markSaved('calc');
 }
 function colName(i){ var s=''; i++; while(i>0){ var m=(i-1)%26; s=String.fromCharCode(65+m)+s; i=Math.floor((i-1)/26); } return s; }
 function colIdx(name){ var n=0; for(var i=0;i<name.length;i++) n=n*26+(name.charCodeAt(i)-64); return n-1; }
@@ -900,10 +927,21 @@ function displayCell(r,c){
 }
 function renderCalc(){
   var table=document.getElementById('calcTable'); var cols=calcData[0]?calcData[0].length:0;
-  var html='<tr><th class="rowhead"></th>';
-  for(var c=0;c<cols;c++)html+='<th>'+colName(c)+'</th>';
+  table.className='calc-table'+(calcFreeze?' freeze-top':'');
+  var mergeOrigin={},mergeCovered={};
+  calcMerges.forEach(function(m){
+    for(var rr=m.r1;rr<=m.r2;rr++)for(var cc2=m.c1;cc2<=m.c2;cc2++){
+      var kk=rr+','+cc2;
+      if(rr===m.r1&&cc2===m.c1)mergeOrigin[kk]=m; else mergeCovered[kk]=m;
+    }
+  });
+  var html='<colgroup><col style="width:38px">';
+  for(var c0=0;c0<cols;c0++)html+='<col style="width:'+(calcWidths[c0]||130)+'px">';
+  html+='</colgroup><tr><th class="rowhead"></th>';
+  for(var c=0;c<cols;c++)html+='<th>'+colName(c)+'<span class="col-resize" data-c="'+c+'"></span></th>';
   html+='</tr>';
   for(var r=0;r<calcData.length;r++){
+    if(calcFilter&&r>0&&String(displayCell(r,calcFilter.col)).toLowerCase().indexOf(calcFilter.text)<0)continue;
     html+='<tr><th class="rowhead">'+(r+1)+'</th>';
     for(var cc=0;cc<cols;cc++){
       var st=calcStyles[styleKey(r,cc)]||{}; var style='';
@@ -911,7 +949,11 @@ function renderCalc(){
       var sel=(r===calcSelected.r&&cc===calcSelected.c)?' selected':'';
       var inR=(!sel&&r>=calcRange.r1&&r<=calcRange.r2&&cc>=calcRange.c1&&cc<=calcRange.c2)?' in-range':'';
       var handle=(r===calcRange.r2&&cc===calcRange.c2)?'<span class="fill-handle" title="'+esc(t('Arraste para preencher (copiar para baixo/direita)'))+'"></span>':'';
-      html+='<td class="cell'+sel+inR+'" tabindex="0" data-r="'+r+'" data-c="'+cc+'" style="'+style+'" title="'+esc(colName(cc)+(r+1))+'">'+esc(displayCell(r,cc))+handle+'</td>';
+      var mk=r+','+cc;
+      if(mergeCovered[mk])continue;
+      var mg=mergeOrigin[mk];
+      var span=mg?' colspan="'+(mg.c2-mg.c1+1)+'" rowspan="'+(mg.r2-mg.r1+1)+'"':'';
+      html+='<td class="cell'+sel+inR+(mg?' merged':'')+'"'+span+' tabindex="0" data-r="'+r+'" data-c="'+cc+'" style="'+style+'" title="'+esc(colName(cc)+(r+1))+'">'+esc(displayCell(r,cc))+handle+'</td>';
     }
     html+='</tr>';
   }
@@ -929,6 +971,9 @@ function renderCalc(){
   });
   var fh=table.querySelector('.fill-handle');
   if(fh)fh.addEventListener('mousedown',function(e){ e.stopPropagation(); e.preventDefault(); calcDrag={mode:'fill',r1:calcRange.r1,c1:calcRange.c1,r2:calcRange.r2,c2:calcRange.c2}; });
+  Array.prototype.forEach.call(table.querySelectorAll('.col-resize'),function(sp){
+    sp.addEventListener('mousedown',function(e){ e.stopPropagation(); e.preventDefault(); var col=+sp.dataset.c; calcResizing={c:col,startX:e.clientX,startW:calcWidths[col]||130}; });
+  });
   updateCalcStatus();
 }
 function calcCellKey(e){
@@ -1023,6 +1068,14 @@ document.getElementById('fxInput').addEventListener('keydown',function(e){
 });
 document.getElementById('fxInput').addEventListener('focus',function(){ this.select(); });
 document.addEventListener('mouseup',function(){ endCalcDrag(); });
+document.addEventListener('mousemove',function(e){
+  if(!calcResizing)return;
+  var w=Math.max(50,calcResizing.startW+(e.clientX-calcResizing.startX));
+  calcWidths[calcResizing.c]=w;
+  var colEls=document.querySelectorAll('#calcTable colgroup col');
+  var colEl=colEls[calcResizing.c+1];
+  if(colEl)colEl.style.width=w+'px';
+});
 function previewFill(r,c){
   if(!calcDrag)return;
   calcDrag.hoverR=r; calcDrag.hoverC=c;
@@ -1051,6 +1104,7 @@ function applyFillDrag(drag){
   renderCalc(); markUnsaved('calc');
 }
 function endCalcDrag(){
+  if(calcResizing){ calcResizing=null; markUnsaved('calc'); }
   if(!calcDrag)return;
   var drag=calcDrag; calcDrag=null;
   Array.prototype.forEach.call(document.querySelectorAll('#calcTable td.cell.fill-preview'),function(td){ td.classList.remove('fill-preview'); });
@@ -1140,9 +1194,111 @@ function sortCalcRange(dir){
   }
   renderCalc(); markUnsaved('calc');
 }
+/* ---- Estrutura da planilha: inserir/excluir, mesclar, congelar, filtrar ---- */
+function remapCalcStyles(fn){
+  var out={};
+  Object.keys(calcStyles).forEach(function(k){ var parts=k.split(','),m=fn(+parts[0],+parts[1]); if(m)out[m[0]+','+m[1]]=calcStyles[k]; });
+  calcStyles=out;
+}
+function remapCalcWidths(fn){
+  var out={};
+  Object.keys(calcWidths).forEach(function(k){ var m=fn(+k); if(m!=null)out[m]=calcWidths[k]; });
+  calcWidths=out;
+}
+function adjustCalcMerges(axis,at,count,isInsert){
+  calcMerges=calcMerges.map(function(m){
+    var a1=axis==='r'?m.r1:m.c1,a2=axis==='r'?m.r2:m.c2;
+    if(isInsert){
+      if(a1>=at){ a1+=count; a2+=count; }
+      else if(a2>=at){ a2+=count; }
+      else return m;
+    } else {
+      var end=at+count-1;
+      if(a2<at)return m;
+      if(a1>end){ a1-=count; a2-=count; }
+      else return null;
+    }
+    if(axis==='r'){ m.r1=a1; m.r2=a2; } else { m.c1=a1; m.c2=a2; }
+    return m;
+  }).filter(Boolean);
+}
+function insertCalcRowAt(r){
+  finishCellEdit(false);
+  var sc=calcAnchor.c, cols=calcData[0]?calcData[0].length:7, row=[];
+  for(var i=0;i<cols;i++)row.push('');
+  calcData.splice(r,0,row);
+  remapCalcStyles(function(rr,cc){ return rr>=r?[rr+1,cc]:[rr,cc]; });
+  adjustCalcMerges('r',r,1,true);
+  renderCalc(); selectCell(r,sc,false); markUnsaved('calc');
+}
+function insertCalcColAt(c){
+  finishCellEdit(false);
+  var sr=calcAnchor.r;
+  calcData.forEach(function(row){ row.splice(c,0,''); });
+  remapCalcStyles(function(rr,cc){ return cc>=c?[rr,cc+1]:[rr,cc]; });
+  remapCalcWidths(function(cc){ return cc>=c?cc+1:cc; });
+  adjustCalcMerges('c',c,1,true);
+  renderCalc(); selectCell(sr,c,false); markUnsaved('calc');
+}
+function deleteCalcRows(){
+  if(!calcData.length)return;
+  var r1=calcRange.r1,r2=calcRange.r2,count=r2-r1+1,colsNum=calcData[0]?calcData[0].length:7;
+  calcData.splice(r1,count);
+  remapCalcStyles(function(rr,cc){ if(rr>=r1&&rr<=r2)return null; return rr>r2?[rr-count,cc]:[rr,cc]; });
+  adjustCalcMerges('r',r1,count,false);
+  while(!calcData.length){ var row=[]; for(var i=0;i<colsNum;i++)row.push(''); calcData.push(row); }
+  calcData.forEach(function(row){ while(row.length<colsNum)row.push(''); });
+  renderCalc(); selectCell(Math.min(r1,calcData.length-1),calcRange.c1,false); markUnsaved('calc');
+}
+function deleteCalcCols(){
+  if(!calcData.length)return;
+  var c1=calcRange.c1,c2=calcRange.c2,count=c2-c1+1;
+  calcData.forEach(function(row){ row.splice(c1,count); });
+  remapCalcStyles(function(rr,cc){ if(cc>=c1&&cc<=c2)return null; return cc>c2?[rr,cc-count]:[rr,cc]; });
+  remapCalcWidths(function(cc){ if(cc>=c1&&cc<=c2)return null; return cc>c2?cc-count:cc; });
+  adjustCalcMerges('c',c1,count,false);
+  var colsNum=calcData[0]?calcData[0].length:0;
+  if(!colsNum)calcData.forEach(function(row){ row.push(''); });
+  renderCalc(); selectCell(calcRange.r1,Math.min(c1,(calcData[0]||[]).length-1),false); markUnsaved('calc');
+}
+function rectsOverlapCalc(a,b){ return a.r1<=b.r2&&a.r2>=b.r1&&a.c1<=b.c2&&a.c2>=b.c1; }
+function mergeCalcCells(){
+  finishCellEdit(false);
+  var rect={r1:calcRange.r1,c1:calcRange.c1,r2:calcRange.r2,c2:calcRange.c2};
+  if(rect.r1===rect.r2&&rect.c1===rect.c2)return;
+  calcMerges=calcMerges.filter(function(m){ return !rectsOverlapCalc(m,rect); });
+  for(var r=rect.r1;r<=rect.r2;r++)for(var c=rect.c1;c<=rect.c2;c++){
+    if(r===rect.r1&&c===rect.c1)continue;
+    calcData[r][c]=''; delete calcStyles[styleKey(r,c)];
+  }
+  calcMerges.push(rect);
+  renderCalc(); markUnsaved('calc');
+}
+function unmergeCalcCells(){
+  var rect={r1:calcRange.r1,c1:calcRange.c1,r2:calcRange.r2,c2:calcRange.c2};
+  var before=calcMerges.length;
+  calcMerges=calcMerges.filter(function(m){ return !rectsOverlapCalc(m,rect); });
+  if(calcMerges.length!==before){ renderCalc(); markUnsaved('calc'); }
+}
+function syncCalcToggles(){
+  var f=document.getElementById('freezeBtn'); if(f)f.classList.toggle('active',calcFreeze);
+  var fl=document.getElementById('filterBtn'); if(fl)fl.classList.toggle('active',!!calcFilter);
+}
+function toggleFreezeTop(){ calcFreeze=!calcFreeze; renderCalc(); syncCalcToggles(); markUnsaved('calc'); }
+function toggleAutoFilter(){
+  if(calcFilter){ calcFilter=null; renderCalc(); syncCalcToggles(); markUnsaved('calc'); return; }
+  var col=calcRange.c1;
+  var txt=window.prompt(t('Filtrar a coluna')+' '+colName(col)+' '+t('por texto (vazio limpa):'),'');
+  if(txt===null)return;
+  txt=String(txt).trim(); if(!txt)return;
+  calcFilter={col:col,text:txt.toLowerCase()};
+  renderCalc(); syncCalcToggles(); markUnsaved('calc');
+}
 var CHART_COLORS=['#2b579a','#ed7d31','#a5a5a5','#ffc000','#5b9bd5','#70ad47','#255e91','#9e480e','#636363','#997300','#264478','#7f6000'];
 var currentChartType='colunas';
 var chartShowValues=true, chartShowLegend=true;
+var chartShowGrid=true, chartShowTrend=false, chartShowAxes=true, chartLegendPos='baixo';
+var chartTitle='', chartAxisValTitle='', chartAxisCatTitle='';
 function chartFmt(v){ return String(Math.round(v*100)/100); }
 function chartCellNum(r,c){
   var v=computeCell(r,c,new Set());
@@ -1196,12 +1352,22 @@ function drawChart(){
   var types=[['colunas','Colunas agrupadas'],['colunasEmpilhadas','Colunas empilhadas'],['colunas100','Colunas 100% empilhadas'],['barras','Barras agrupadas'],['barrasEmpilhadas','Barras empilhadas'],['barras100','Barras 100% empilhadas'],['linhas','Linhas'],['area','Área'],['pizza','Pizza'],['rosca','Rosca'],['dispersao','Dispersão (XY)'],['radar','Radar']];
   var opts=types.map(function(tp){ return '<option value="'+tp[0]+'"'+(tp[0]===currentChartType?' selected':'')+'>'+esc(t(tp[1]))+'</option>'; }).join('');
   var box=document.getElementById('chartBox');
+  var inpSt='border:1px solid #d1d5db;border-radius:8px;padding:7px 9px;font-size:14px';
   box.innerHTML='<h3>📊 '+esc(t('Tipo de gráfico'))+': '+esc(document.getElementById('calcTitle').value)+'</h3>'
-    +'<div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-bottom:12px;font-size:14px">'
-    +'<select id="chartTypeSel" onchange="currentChartType=this.value;renderChartSVG()" style="border:1px solid #d1d5db;border-radius:8px;padding:7px 9px;font-size:14px">'+opts+'</select>'
+    +'<div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-bottom:10px;font-size:14px">'
+    +'<select id="chartTypeSel" onchange="currentChartType=this.value;renderChartSVG()" style="'+inpSt+'">'+opts+'</select>'
     +'<label><input type="checkbox" '+(chartShowValues?'checked ':'')+'onchange="chartShowValues=this.checked;renderChartSVG()"> '+esc(t('Mostrar valores'))+'</label>'
+    +'<label><input type="checkbox" '+(chartShowGrid?'checked ':'')+'onchange="chartShowGrid=this.checked;renderChartSVG()"> '+esc(t('Linhas de grade (valores)'))+'</label>'
+    +'<label><input type="checkbox" '+(chartShowTrend?'checked ':'')+'onchange="chartShowTrend=this.checked;renderChartSVG()"> '+esc(t('Linha de tendência'))+'</label>'
+    +'<label><input type="checkbox" '+(chartShowAxes?'checked ':'')+'onchange="chartShowAxes=this.checked;renderChartSVG()"> '+esc(t('Eixos'))+'</label>'
+    +'<select onchange="chartLegendPos=this.value;renderChartSVG()" style="'+inpSt+'"><option value="baixo"'+(chartLegendPos==='baixo'?' selected':'')+'>'+esc(t('Legenda embaixo'))+'</option><option value="cima"'+(chartLegendPos==='cima'?' selected':'')+'>'+esc(t('Legenda em cima'))+'</option></select>'
     +'<label><input type="checkbox" '+(chartShowLegend?'checked ':'')+'onchange="chartShowLegend=this.checked;renderChartSVG()"> '+esc(t('Mostrar legenda'))+'</label>'
     +'<button class="btn" onclick="document.getElementById(\'chartBox\').style.display=\'none\'">'+esc(t('Fechar gráfico'))+'</button></div>'
+    +'<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px">'
+    +'<input type="text" placeholder="'+esc(t('Título do gráfico'))+'" value="'+esc(chartTitle)+'" onchange="chartTitle=this.value;renderChartSVG()" style="'+inpSt+'">'
+    +'<input type="text" placeholder="'+esc(t('Título do eixo de valores'))+'" value="'+esc(chartAxisValTitle)+'" onchange="chartAxisValTitle=this.value;renderChartSVG()" style="'+inpSt+'">'
+    +'<input type="text" placeholder="'+esc(t('Título do eixo de categorias'))+'" value="'+esc(chartAxisCatTitle)+'" onchange="chartAxisCatTitle=this.value;renderChartSVG()" style="'+inpSt+'">'
+    +'</div>'
     +'<div id="chartSvgWrap"></div>';
   box.style.display='block';
   renderChartSVG(data);
@@ -1210,7 +1376,21 @@ function drawChart(){
 function renderChartSVG(dataOpt){
   var data=dataOpt||getChartData(); if(!data)return;
   var wrap=document.getElementById('chartSvgWrap'); if(!wrap)return;
-  wrap.innerHTML=buildChartSVG(currentChartType,data);
+  var html=buildChartSVG(currentChartType,data);
+  if(chartShowLegend&&chartLegendPos==='cima'&&html.indexOf('</svg>')>=0){
+    var parts=html.split('</svg>');
+    html=parts.slice(1).join('</svg>')+'</svg>'+parts[0];
+  }
+  wrap.innerHTML=(chartTitle?'<div style="text-align:center;font-weight:800;font-size:17px;margin-bottom:8px">'+esc(chartTitle)+'</div>':'')+html;
+}
+function chartTrendLine(pts){
+  // pts: [{x,y}] retorna {at(x)} regressão linear ou null
+  if(pts.length<2)return null;
+  var n=pts.length,sx=0,sy=0,sxy=0,sxx=0;
+  pts.forEach(function(p){ sx+=p.x; sy+=p.y; sxy+=p.x*p.y; sxx+=p.x*p.x; });
+  var den=n*sxx-sx*sx; if(!den)return null;
+  var slope=(n*sxy-sx*sy)/den, inter=(sy-slope*sx)/n;
+  return function(x){ return slope*x+inter; };
 }
 function buildChartSVG(type,data){
   var W=780,H=430;
@@ -1244,11 +1424,11 @@ function cartesianChartSVG(type,data,W,H){
   for(var k=0;k<=5;k++){
     var tv=is100?k*20:minV+(maxV-minV)*k/5;
     if(isBar){
-      s+='<line x1="'+X(tv).toFixed(1)+'" y1="'+T+'" x2="'+X(tv).toFixed(1)+'" y2="'+(T+plotH)+'" stroke="#e5e7eb" stroke-width="1"/>';
-      s+='<text x="'+(X(tv)-2)+'" y="'+(T+plotH+18)+'" font-size="11" fill="#64748b" text-anchor="middle">'+chartFmt(tv)+'</text>';
+      if(chartShowGrid)s+='<line x1="'+X(tv).toFixed(1)+'" y1="'+T+'" x2="'+X(tv).toFixed(1)+'" y2="'+(T+plotH)+'" stroke="#e5e7eb" stroke-width="1"/>';
+      if(chartShowAxes)s+='<text x="'+(X(tv)-2)+'" y="'+(T+plotH+18)+'" font-size="11" fill="#64748b" text-anchor="middle">'+chartFmt(tv)+'</text>';
     } else {
-      s+='<line x1="'+L+'" y1="'+Y(tv).toFixed(1)+'" x2="'+(L+plotW)+'" y2="'+Y(tv).toFixed(1)+'" stroke="#e5e7eb" stroke-width="1"/>';
-      s+='<text x="'+(L-8)+'" y="'+(Y(tv)+4)+'" font-size="11" fill="#64748b" text-anchor="end">'+chartFmt(tv)+'</text>';
+      if(chartShowGrid)s+='<line x1="'+L+'" y1="'+Y(tv).toFixed(1)+'" x2="'+(L+plotW)+'" y2="'+Y(tv).toFixed(1)+'" stroke="#e5e7eb" stroke-width="1"/>';
+      if(chartShowAxes)s+='<text x="'+(L-8)+'" y="'+(Y(tv)+4)+'" font-size="11" fill="#64748b" text-anchor="end">'+chartFmt(tv)+'</text>';
     }
   }
   var zeroPos=isBar?X(Math.max(minV,Math.min(0,maxV))):Y(Math.max(minV,Math.min(0,maxV)));
@@ -1266,7 +1446,7 @@ function cartesianChartSVG(type,data,W,H){
     var gW=plotW/data.cats.length;
     data.cats.forEach(function(cat,i){
       var cx=L+gW*i+gW/2;
-      s+='<text x="'+cx.toFixed(1)+'" y="'+(T+plotH+20)+'" font-size="11" fill="#334155" text-anchor="middle">'+esc(trunc(cat))+'</text>';
+      if(chartShowAxes)s+='<text x="'+cx.toFixed(1)+'" y="'+(T+plotH+20)+'" font-size="11" fill="#334155" text-anchor="middle">'+esc(trunc(cat))+'</text>';
       if(isStacked){
         var bw=Math.min(56,gW*0.55),posB=0,negB=0;
         data.series.forEach(function(ser,si){
@@ -1291,7 +1471,7 @@ function cartesianChartSVG(type,data,W,H){
     var gH=plotH/data.cats.length;
     data.cats.forEach(function(cat,i){
       var cy=T+gH*i+gH/2;
-      s+='<text x="'+(L-10)+'" y="'+(cy+4)+'" font-size="11" fill="#334155" text-anchor="end">'+esc(trunc(cat))+'</text>';
+      if(chartShowAxes)s+='<text x="'+(L-10)+'" y="'+(cy+4)+'" font-size="11" fill="#334155" text-anchor="end">'+esc(trunc(cat))+'</text>';
       if(isStacked){
         var bh=Math.min(48,gH*0.55),posB2=0,negB2=0;
         data.series.forEach(function(ser,si){
@@ -1316,7 +1496,7 @@ function cartesianChartSVG(type,data,W,H){
     var gW2=plotW/data.cats.length;
     data.cats.forEach(function(cat,i){
       var cx2=L+gW2*i+gW2/2;
-      s+='<text x="'+cx2.toFixed(1)+'" y="'+(T+plotH+20)+'" font-size="11" fill="#334155" text-anchor="middle">'+esc(trunc(cat))+'</text>';
+      if(chartShowAxes)s+='<text x="'+cx2.toFixed(1)+'" y="'+(T+plotH+20)+'" font-size="11" fill="#334155" text-anchor="middle">'+esc(trunc(cat))+'</text>';
     });
     data.series.forEach(function(ser,si){
       var col=CHART_COLORS[si%CHART_COLORS.length],pts=[];
@@ -1333,6 +1513,36 @@ function cartesianChartSVG(type,data,W,H){
         if(chartShowValues)s+='<text x="'+p.x.toFixed(1)+'" y="'+(p.y-9).toFixed(1)+'" font-size="11" fill="#334155" text-anchor="middle">'+chartFmt(p.v)+'</text>';
       });
     });
+  }
+  if(chartShowTrend&&!isStacked){
+    var gWt=plotW/Math.max(data.cats.length,1);
+    data.series.forEach(function(ser,si){
+      var ptsT=[];
+      ser.values.forEach(function(v,i){ if(v!=null)ptsT.push({x:i,y:v}); });
+      var trend=chartTrendLine(ptsT); if(!trend)return;
+      var colT=CHART_COLORS[si%CHART_COLORS.length];
+      if(!isBar){
+        var tx1=L+gWt*0.5,tx2=L+plotW-gWt*0.5;
+        var ty1=Math.max(T,Math.min(T+plotH,Y(trend(0)))),ty2=Math.max(T,Math.min(T+plotH,Y(trend(data.cats.length-1))));
+        s+='<line x1="'+tx1.toFixed(1)+'" y1="'+ty1.toFixed(1)+'" x2="'+tx2.toFixed(1)+'" y2="'+ty2.toFixed(1)+'" stroke="'+colT+'" stroke-width="2.5" stroke-dasharray="7 5"/>';
+      } else {
+        var gHt=plotH/Math.max(data.cats.length,1);
+        var dAttr='';
+        ptsT.forEach(function(p,idx){
+          var cyy=T+gHt*p.x+gHt/2, xx=X(Math.max(minV,Math.min(maxV,trend(p.x))));
+          dAttr+=(idx?' L ':'M ')+xx.toFixed(1)+' '+cyy.toFixed(1);
+        });
+        if(dAttr)s+='<path d="'+dAttr+'" fill="none" stroke="'+colT+'" stroke-width="2.5" stroke-dasharray="7 5"/>';
+      }
+    });
+  }
+  if(chartAxisValTitle){
+    if(!isBar)s+='<text x="18" y="'+(T+plotH/2)+'" font-size="12" font-weight="700" fill="#334155" text-anchor="middle" transform="rotate(-90 18 '+(T+plotH/2)+')">'+esc(chartAxisValTitle)+'</text>';
+    else s+='<text x="'+(L+plotW/2)+'" y="'+(H-8)+'" font-size="12" font-weight="700" fill="#334155" text-anchor="middle">'+esc(chartAxisValTitle)+'</text>';
+  }
+  if(chartAxisCatTitle){
+    if(!isBar)s+='<text x="'+(L+plotW/2)+'" y="'+(H-8)+'" font-size="12" font-weight="700" fill="#334155" text-anchor="middle">'+esc(chartAxisCatTitle)+'</text>';
+    else s+='<text x="18" y="'+(T+plotH/2)+'" font-size="12" font-weight="700" fill="#334155" text-anchor="middle" transform="rotate(-90 18 '+(T+plotH/2)+')">'+esc(chartAxisCatTitle)+'</text>';
   }
   s+='</svg>'+chartLegendHTML(seriesLegendItems(data.series));
   return s;
@@ -1354,6 +1564,7 @@ function pieChartSVG(type,data,W,H){
     }
     if(chartShowValues){
       var mid=(start+end)/2,lx=cx+(R+20)*Math.cos(mid),ly=cy+(R+20)*Math.sin(mid);
+      s+='<line x1="'+(cx+R*Math.cos(mid)).toFixed(1)+'" y1="'+(cy+R*Math.sin(mid)).toFixed(1)+'" x2="'+lx.toFixed(1)+'" y2="'+ly.toFixed(1)+'" stroke="#64748b" stroke-width="1.5"/>';
       s+='<text x="'+lx.toFixed(1)+'" y="'+(ly+4).toFixed(1)+'" font-size="12" font-weight="700" fill="#334155" text-anchor="'+(Math.cos(mid)>=0?'start':'end')+'">'+Math.round(it.v/total*100)+'%</text>';
     }
     it.color=col;
@@ -1386,12 +1597,23 @@ function scatterChartSVG(data,W,H){
   var s='<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" style="max-width:780px;height:auto;display:block;font-family:inherit">';
   for(var k=0;k<=5;k++){
     var xv=minX+(maxX-minX)*k/5,yv=minY+(maxY-minY)*k/5;
-    s+='<line x1="'+X(xv).toFixed(1)+'" y1="'+T+'" x2="'+X(xv).toFixed(1)+'" y2="'+(T+plotH)+'" stroke="#e5e7eb"/>';
-    s+='<line x1="'+L+'" y1="'+Y(yv).toFixed(1)+'" x2="'+(L+plotW)+'" y2="'+Y(yv).toFixed(1)+'" stroke="#e5e7eb"/>';
-    s+='<text x="'+X(xv).toFixed(1)+'" y="'+(T+plotH+18)+'" font-size="11" fill="#64748b" text-anchor="middle">'+chartFmt(xv)+'</text>';
-    s+='<text x="'+(L-8)+'" y="'+(Y(yv)+4)+'" font-size="11" fill="#64748b" text-anchor="end">'+chartFmt(yv)+'</text>';
+    if(chartShowGrid){
+      s+='<line x1="'+X(xv).toFixed(1)+'" y1="'+T+'" x2="'+X(xv).toFixed(1)+'" y2="'+(T+plotH)+'" stroke="#e5e7eb"/>';
+      s+='<line x1="'+L+'" y1="'+Y(yv).toFixed(1)+'" x2="'+(L+plotW)+'" y2="'+Y(yv).toFixed(1)+'" stroke="#e5e7eb"/>';
+    }
+    if(chartShowAxes){
+      s+='<text x="'+X(xv).toFixed(1)+'" y="'+(T+plotH+18)+'" font-size="11" fill="#64748b" text-anchor="middle">'+chartFmt(xv)+'</text>';
+      s+='<text x="'+(L-8)+'" y="'+(Y(yv)+4)+'" font-size="11" fill="#64748b" text-anchor="end">'+chartFmt(yv)+'</text>';
+    }
   }
   pts.forEach(function(p){ s+='<circle cx="'+X(p.x).toFixed(1)+'" cy="'+Y(p.y).toFixed(1)+'" r="5" fill="'+CHART_COLORS[0]+'" stroke="#fff" stroke-width="1.5"/>'; });
+  if(chartShowTrend){
+    var trendS=chartTrendLine(pts);
+    if(trendS){
+      var sy1=Math.max(T,Math.min(T+plotH,Y(trendS(minX)))),sy2=Math.max(T,Math.min(T+plotH,Y(trendS(maxX))));
+      s+='<line x1="'+X(minX).toFixed(1)+'" y1="'+sy1.toFixed(1)+'" x2="'+X(maxX).toFixed(1)+'" y2="'+sy2.toFixed(1)+'" stroke="#dc2626" stroke-width="2.5" stroke-dasharray="7 5"/>';
+    }
+  }
   var xName=displayCell(src.r1,src.c1+1)||'Y',yName=displayCell(src.r1,src.c1)||'X';
   s+='<text x="'+(L+plotW/2)+'" y="'+(H-12)+'" font-size="12" fill="#334155" text-anchor="middle">'+esc(xName)+'</text>';
   s+='<text x="18" y="'+(T+plotH/2)+'" font-size="12" fill="#334155" text-anchor="middle" transform="rotate(-90 18 '+(T+plotH/2)+')">'+esc(yName)+'</text>';
