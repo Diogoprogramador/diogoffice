@@ -29,7 +29,7 @@ Tela inicial (Start Center) igual à do LibreOffice, com 3 módulos:
 - Contas como `=B2/$B$5` e `=A1*2` (o `$` funciona como endereço fixo)
 - Botão `%`, negrito e cor de fundo por célula
 - Gráfico de barras (coluna A = rótulo, coluna B = valor)
-- Importa/exporta `.csv` (abre no LibreOffice/Excel)
+- Importa `.csv` e planilhas **`.xlsx`** do Excel/LibreOffice (primeira planilha, com valores, textos e fórmulas simples) e exporta `.csv`
 
 ### ▶️ DiogOffice Impress — apresentações
 - Slides com título e conteúdo, com miniaturas na lateral
@@ -122,7 +122,8 @@ Encontrou um bug ou tem uma ideia? Abra uma **Issue** 😊
 
 ## 🗺️ Roteiro (próximas ideias)
 
-- [ ] Abrir/salvar `.docx`, `.xlsx`, `.odt` e `.pptx`
+- [x] Importar planilhas `.xlsx` e `.csv`
+- [ ] Salvar nos formatos `.xlsx`/`.docx`/`.odt`/`.pptx` e importar `.docx`/`.odt`/`.pptx`
 - [ ] Instalar como app (PWA) com ícone na área de trabalho
 - [ ] Mais gráficos no Calc (pizza, linhas)
 - [ ] Temas de slides prontos no Impress

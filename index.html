@@ -334,7 +334,7 @@
   <nav class="menubar">
     <div class="menu-item"><button>Arquivo</button><div class="dropdown">
       <button onclick="newDoc('calc')">Nova planilha</button>
-      <button onclick="document.getElementById('calcCsvInput').click()">Importar .csv...</button>
+      <button onclick="document.getElementById('calcCsvInput').click()">Importar planilha (.csv/.xlsx)...</button>
       <button onclick="saveCurrent()">Salvar <small>Ctrl+S</small></button>
       <div class="sep"></div>
       <button onclick="exportCalcCSV()">Exportar como .csv</button>
@@ -486,9 +486,9 @@
 <div id="toast"></div>
 <div id="printArea"></div>
 
-<input type="file" id="fileOpen" accept=".html,.htm,.txt,.csv,.json" style="display:none">
+<input type="file" id="fileOpen" accept=".html,.htm,.txt,.csv,.json,.xlsx" style="display:none">
 <input type="file" id="writerImgInput" accept="image/*" style="display:none">
-<input type="file" id="calcCsvInput" accept=".csv,.txt" style="display:none">
+<input type="file" id="calcCsvInput" accept=".csv,.txt,.xlsx" style="display:none">
 
 <script>
 /* ================= Utilidades ================= */
@@ -528,7 +528,7 @@ var AR = {
   'DiogOffice Writer': 'DiogOffice Writer', 'DiogOffice Calc': 'DiogOffice Calc', 'DiogOffice Impress': 'DiogOffice Impress',
   'Arquivo': 'ملف', 'Editar': 'تحرير', 'Inserir': 'إدراج', 'Formatar': 'تنسيق', 'Slide': 'شريحة', 'Apresentar': 'عرض تقديمي',
   'Novo documento': 'مستند جديد', 'Nova planilha': 'جدول بيانات جديد', 'Nova apresentação': 'عرض تقديمي جديد',
-  'Abrir arquivo...': 'فتح ملف...', 'Importar .csv...': 'استيراد .csv...', 'Imagem...': 'صورة...', 'Tabela...': 'جدول...', 'Link...': 'رابط...',
+  'Abrir arquivo...': 'فتح ملف...', 'Importar .csv...': 'استيراد .csv...', 'Importar planilha (.csv/.xlsx)...': 'استيراد جدول بيانات (.csv/.xlsx)...', 'Imagem...': 'صورة...', 'Tabela...': 'جدول...', 'Link...': 'رابط...',
   'Salvar': 'حفظ', '📄 Novo': '📄 جديد', '💾 Salvar': '💾 حفظ',
   'Exportar como .html': 'تصدير بصيغة .html', 'Exportar como .txt': 'تصدير بصيغة .txt', 'Exportar como .csv': 'تصدير بصيغة .csv', 'Exportar como .json': 'تصدير بصيغة .json',
   'Exportar para PDF / Imprimir': 'تصدير إلى PDF / طباعة',
@@ -579,7 +579,9 @@ var AR = {
   'Excluir este documento do DiogOffice?': 'حذف هذا المستند من DiogOffice؟', 'Excluir': 'حذف', 'Sem título': 'بدون عنوان',
   'Arquivo .txt exportado ✓': 'تم تصدير ملف .txt ✓', 'Arquivo .html exportado ✓': 'تم تصدير ملف .html ✓',
   'Arquivo .csv exportado ✓': 'تم تصدير ملف .csv ✓', 'Planilha exportada (.json) ✓': 'تم تصدير الجدول (.json) ✓',
-  'CSV importado ✓': 'تم استيراد CSV ✓', 'Apresentação exportada (.json) ✓': 'تم تصدير العرض (.json) ✓',
+  'CSV importado ✓': 'تم استيراد CSV ✓', 'Planilha .xlsx importada ✓': 'تم استيراد ملف .xlsx ✓',
+  'Não consegui importar esta planilha.': 'تعذّر استيراد جدول البيانات هذا.',
+  'Apresentação exportada (.json) ✓': 'تم تصدير العرض (.json) ✓',
   'Planilha limpa.': 'تم مسح الجدول.', 'Limpar todas as células da planilha?': 'مسح كل خلايا ورقة العمل؟',
   'Planilha importada': 'جدول بيانات مستورد', 'planilha': 'جدول بيانات', 'documento': 'مستند',
   'Quantas linhas?': 'كم عدد الصفوف؟', 'Quantas colunas?': 'كم عدد الأعمدة؟', 'Cabeçalho': 'رأس',
@@ -985,18 +987,131 @@ function exportCalcCSV(){
 }
 function exportCalcJSON(){ finishCellEdit(false); saveCurrent(true); download('planilha.diogoffice.json', JSON.stringify({type:'calc',name:document.getElementById('calcTitle').value,data:calcData,styles:calcStyles},null,2),'application/json'); toast('Planilha exportada (.json) ✓'); }
 function importCSV(text,name){
-  var lines=text.replace(/^\ufeff/,'').split(/\r?\n/).filter(function(l){return l.length;});
-  if(!lines.length)return;
-  var delim=lines[0].indexOf(';')>=0?';':',';
-  var data=lines.map(function(line){ return line.split(delim).map(function(x){ return x.replace(/^"|"$/g,''); }); });
+  text=String(text).replace(/^\ufeff/,'');
+  var firstLine=(text.split(/\n/)[0]||'');
+  var delim=(firstLine.split(';').length-1)>=(firstLine.split(',').length-1)?';':',';
+  var data=[],row=[],field='',inQ=false;
+  function endField(){ row.push(field); field=''; }
+  function endRow(){ endField(); if(!(row.length===1&&row[0]===''))data.push(row); row=[]; }
+  for(var i=0;i<text.length;i++){
+    var ch=text[i];
+    if(inQ){
+      if(ch==='"'){ if(text[i+1]==='"'){ field+='"'; i++; } else inQ=false; }
+      else field+=ch;
+    } else if(ch==='"'&&field===''){ inQ=true; }
+    else if(ch===delim){ endField(); }
+    else if(ch==='\n'){ endRow(); }
+    else if(ch!=='\r'){ field+=ch; }
+  }
+  if(field!==''||row.length)endRow();
+  if(!data.length)return;
   var cols=Math.max.apply(null,data.map(function(r){return r.length;}));
-  data.forEach(function(row){ while(row.length<cols)row.push(''); });
+  data.forEach(function(r){ while(r.length<cols)r.push(''); });
   startCalc(null,name||t('Planilha importada'),data,{});
   toast('CSV importado ✓');
 }
+/* ---- Importação .xlsx (ZIP + XML, sem biblioteca externa) ---- */
+async function unzipEntries(buf){
+  var bytes=new Uint8Array(buf), view=new DataView(buf), eocd=-1;
+  for(var i=bytes.length-22;i>=0;i--){ if(view.getUint32(i,true)===0x06054b50){ eocd=i; break; } }
+  if(eocd<0)throw new Error('zip inválido');
+  var count=view.getUint16(eocd+10,true), p=view.getUint32(eocd+16,true);
+  var entries={};
+  for(var n=0;n<count;n++){
+    if(view.getUint32(p,true)!==0x02014b50)break;
+    var method=view.getUint16(p+10,true), compSize=view.getUint32(p+20,true);
+    var fnLen=view.getUint16(p+28,true), exLen=view.getUint16(p+30,true), cmLen=view.getUint16(p+32,true);
+    var name=new TextDecoder().decode(bytes.slice(p+46,p+46+fnLen));
+    var lh=view.getUint32(p+42,true);
+    if(view.getUint32(lh,true)===0x04034b50){
+      var ds=lh+30+view.getUint16(lh+26,true)+view.getUint16(lh+28,true);
+      entries[name]={method:method,data:bytes.slice(ds,ds+compSize)};
+    }
+    p+=46+fnLen+exLen+cmLen;
+  }
+  return entries;
+}
+async function unzipText(entries,name){
+  var e=entries[name]; if(!e)return null;
+  if(e.method===0)return new TextDecoder().decode(e.data);
+  if(typeof DecompressionStream==='undefined')throw new Error('navegador sem DecompressionStream');
+  var ds=new DecompressionStream('deflate-raw');
+  var writer=ds.writable.getWriter();
+  var writing=writer.write(e.data).then(function(){ return writer.close(); });
+  var reader=ds.readable.getReader();
+  var chunks=[],total=0;
+  while(true){ var part=await reader.read(); if(part.done)break; chunks.push(part.value); total+=part.value.length; }
+  var out=new Uint8Array(total),off=0;
+  chunks.forEach(function(ch){ out.set(ch,off); off+=ch.length; });
+  await writing;
+  return new TextDecoder().decode(out);
+}
+function tagsOf(node,name){ return Array.prototype.slice.call(node.getElementsByTagName(name)); }
+async function importXLSX(buf,name){
+  var entries=await unzipEntries(buf), shared=[];
+  var ssText=await unzipText(entries,'xl/sharedStrings.xml');
+  if(ssText){
+    var ssDoc=new DOMParser().parseFromString(ssText,'application/xml');
+    tagsOf(ssDoc,'si').forEach(function(si){ var txt=''; tagsOf(si,'t').forEach(function(t){ txt+=t.textContent; }); shared.push(txt); });
+  }
+  var sheetPath='xl/worksheets/sheet1.xml';
+  try{
+    var wbText=await unzipText(entries,'xl/workbook.xml');
+    var relsText=await unzipText(entries,'xl/_rels/workbook.xml.rels');
+    if(wbText){
+      var wb=new DOMParser().parseFromString(wbText,'application/xml');
+      var sheets=wb.getElementsByTagName('sheet');
+      if(sheets.length){
+        var rid=sheets[0].getAttribute('r:id');
+        if(relsText&&rid){
+          var rels=new DOMParser().parseFromString(relsText,'application/xml');
+          tagsOf(rels,'Relationship').forEach(function(rel){
+            if(rel.getAttribute('Id')===rid){
+              var target=rel.getAttribute('Target')||'';
+              sheetPath=target.charAt(0)==='/'?target.slice(1):'xl/'+target.replace(/^\.\.\//,'');
+            }
+          });
+        }
+      }
+    }
+  }catch(e){}
+  var sheetText=await unzipText(entries,sheetPath);
+  if(!sheetText)throw new Error('planilha não encontrada no arquivo');
+  var doc=new DOMParser().parseFromString(sheetText,'application/xml');
+  var data=[],maxR=0,maxC=0;
+  tagsOf(doc,'row').forEach(function(row){
+    tagsOf(row,'c').forEach(function(cell){
+      var m=(cell.getAttribute('r')||'').match(/^([A-Z]+)(\d+)$/i); if(!m)return;
+      var r=parseInt(m[2],10)-1, c=colIdx(m[1].toUpperCase());
+      if(r>maxR)maxR=r; if(c>maxC)maxC=c;
+      var fEl=cell.getElementsByTagName('f')[0], vEl=cell.getElementsByTagName('v')[0];
+      var v=vEl?vEl.textContent:'', type=cell.getAttribute('t')||'', value;
+      if(fEl&&fEl.textContent){ value='='+fEl.textContent.replace(/_xlfn\./g,'').replace(/_xlws\./g,''); }
+      else if(type==='s'){ value=shared[parseInt(v,10)]||''; }
+      else if(type==='inlineStr'){ var isEl=cell.getElementsByTagName('is')[0]; value=isEl?tagsOf(isEl,'t').map(function(t){return t.textContent;}).join(''):''; }
+      else if(type==='b'){ value=(v==='1')?'TRUE':'FALSE'; }
+      else value=v;
+      while(data.length<=r)data.push([]);
+      while(data[r].length<=c)data[r].push('');
+      data[r][c]=String(value);
+    });
+  });
+  if(!data.length)throw new Error('planilha vazia');
+  var cols=Math.max(7,maxC+1);
+  data.forEach(function(r){ while(r.length<cols)r.push(''); });
+  while(data.length<18)data.push(new Array(cols).fill(''));
+  startCalc(null,name||t('Planilha importada'),data,{});
+  toast('Planilha .xlsx importada ✓');
+}
 document.getElementById('calcCsvInput').addEventListener('change',function(){
-  var f=this.files[0]; if(!f)return; var r=new FileReader();
-  r.onload=function(){ importCSV(String(r.result), f.name.replace(/\.[^.]+$/,'')); }; r.readAsText(f); this.value='';
+  var f=this.files[0]; this.value=''; if(!f)return;
+  var base=f.name.replace(/\.[^.]+$/,''), ext=(f.name.split('.').pop()||'').toLowerCase();
+  if(ext==='xlsx'){
+    f.arrayBuffer().then(function(buf){ return importXLSX(buf,base); }).catch(function(err){ console.error(err); toast('Não consegui importar esta planilha.'); });
+    return;
+  }
+  var r=new FileReader();
+  r.onload=function(){ importCSV(String(r.result), base); }; r.readAsText(f);
 });
 
 /* ================= IMPRESS ================= */
@@ -1071,7 +1186,12 @@ document.addEventListener('keydown',function(e){
 /* ================= Abrir arquivo (Start Center) ================= */
 document.getElementById('fileOpen').addEventListener('change',function(){
   var f=this.files[0]; this.value=''; if(!f)return;
-  var ext=(f.name.split('.').pop()||'').toLowerCase(); var r=new FileReader();
+  var ext=(f.name.split('.').pop()||'').toLowerCase();
+  if(ext==='xlsx'){
+    f.arrayBuffer().then(function(buf){ return importXLSX(buf, f.name.replace(/\.[^.]+$/,'')); }).catch(function(err){ console.error(err); toast('Não consegui importar esta planilha.'); });
+    return;
+  }
+  var r=new FileReader();
   r.onload=function(){
     var text=String(r.result); var base=f.name.replace(/\.[^.]+$/,'');
     try{
