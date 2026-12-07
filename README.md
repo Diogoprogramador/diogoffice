@@ -1,5 +1,7 @@
 # 📘 DiogOffice
 
+<p align="center"><img src="icon-512.png" alt="Ícone do DiogOffice" width="120"></p>
+
 ![Licença: MIT](https://img.shields.io/badge/Licen%C3%A7a-MIT-22c55e)
 ![Feito com HTML, CSS e JavaScript puro](https://img.shields.io/badge/HTML%2FCSS%2FJS-puro-0f766e)
 ![Sem instala%C3%A7%C3%A3o](https://img.shields.io/badge/sem-instala%C3%A7%C3%A3o-navegador-blue)
@@ -29,7 +31,7 @@ Tela inicial (Start Center) igual à do LibreOffice, com 3 módulos:
 - Contas como `=B2/$B$5` e `=A1*2` (o `$` funciona como endereço fixo)
 - Botão `%`, negrito e cor de fundo por célula — ou pelo intervalo selecionado
 - **Arrastar o mouse seleciona um intervalo** (a barra de status mostra soma, média e contagem)
-- **Arrastar o quadradinho verde** no canto da seleção **preenche para baixo/direita**, ajustando as referências das fórmulas (ex.: `=B2*2` → `=B3*2`)
+- **Arrastar o quadradinho laranja** no canto da seleção **preenche para baixo/direita**, ajustando as referências das fórmulas (ex.: `=B2*2` → `=B3*2`)
 - `Ctrl+C` / `Ctrl+X` / `Ctrl+V` copiar, recortar e colar intervalos · `Shift`+setas seleciona · `Delete` limpa a seleção · botões **A→Z / Z→A** ordenam o intervalo
 - **Mesclar/desmesclar células**, inserir linha acima e coluna à esquerda, excluir linhas/colunas selecionadas, **congelar linha superior**, **filtro automático** por coluna e **arrastar a borda do cabeçalho para mudar a largura** da coluna
 - **Gráficos completos** (selecione os dados e toque em 📊 Gráfico): colunas e barras — agrupadas, empilhadas e 100% empilhadas —, **colunas/barras/linhas/pizza 3D**, linhas, área, pizza, rosca, dispersão (XY) e radar, com mostrar valores, **linhas de grade (valores)**, **linha de tendência**, eixos, títulos do gráfico e dos eixos, e legenda em cima/embaixo
@@ -44,10 +46,18 @@ Tela inicial (Start Center) igual à do LibreOffice, com 3 módulos:
 
 ## 🚀 Como usar
 
-**Online:** abra https://Diogoprogramador.github.io/diogoffice/
+### 📱 No celular
+Abra https://Diogoprogramador.github.io/diogoffice/ no Chrome (Android) ou Safari (iPhone).
+Nem precisa instalar nada para usar pelo link — e, se quiser o ícone na tela
+inicial como app de verdade, veja **Instalar como app** abaixo.
 
-**No seu computador:** abra o arquivo `index.html` com dois cliques no navegador.
-Ou rode um servidor local:
+### 💻 No desktop (computador)
+- **Online:** abra o mesmo link no Chrome, Edge ou Firefox.
+- **Como programa instalado:** no Chrome/Edge é só tocar em **📲 Instalar app grátis**
+  dentro do DiogOffice — ele ganha ícone próprio e abre em tela cheia.
+- **Sem internet (baixar os arquivos):** no GitHub, botão verde **Code → Download ZIP**
+  (ou o pacote da **Release v1.0.0**), extraia o ZIP e dê dois cliques no `index.html`.
+- Ou rode um servidor local:
 
 ```bash
 git clone https://github.com/Diogoprogramador/diogoffice.git
@@ -56,7 +66,8 @@ python3 -m http.server 8000
 # depois abra http://localhost:8000
 ```
 
-Não precisa instalar nada: é um único `index.html` com HTML, CSS e JavaScript puro.
+Não precisa instalar ferramenta nenhuma: o programa é o `index.html`
+(HTML/CSS/JavaScript puro) mais o manifesto, o ícone e o service worker do PWA.
 
 ## 📲 Instalar como app (grátis, via GitHub Pages)
 
@@ -64,9 +75,10 @@ O DiogOffice é um **PWA**: dá para instalar no celular e no computador
 **de graça**, direto do site hospedado no GitHub Pages — sem Play Store,
 sem taxa nenhuma.
 
-1. Abra https://Diogoprogramador.github.io/diogoffice/ no Chrome/Android ou no PC
+1. Abra https://Diogoprogramador.github.io/diogoffice/ no Chrome (celular Android ou PC)
 2. Toque em **📲 Instalar app grátis** (ou no ícone de instalar da barra do navegador)
-3. Pronto: o ícone do **D** fica na tela inicial e abre em tela cheia, como um app
+3. Pronto: o ícone do **D** fica na tela inicial do celular e, no Windows, no
+   menu Iniciar/área de trabalho — abrindo em tela cheia, como um app de verdade
 
 No iPhone (Safari): Compartilhar → **Adicionar à Tela de Início**.
 
@@ -107,7 +119,7 @@ O padrão é **Português (Brasil)**. No topo da tela inicial e de cada editor
 Salvar (`Ctrl+S`) guarda o documento **no seu navegador** (`localStorage`) —
 ele aparece depois em **Documentos recentes** na tela inicial.
 
-Nada é salvo sozinho: você escolhe. Se tentar sair, abrir outro documento ou
+A versão oficial só é salva quando você manda: você escolhe. Se tentar sair, abrir outro documento ou
 criar um novo com alterações não salvas, o DiogOffice pergunta
 **Salvar / Não salvar / Cancelar** — e pelo menu **Arquivo → Descartar alterações**
 você volta para a última versão salva. Como segurança, alterações da planilha
@@ -158,12 +170,12 @@ Encontrou um bug ou tem uma ideia? Abra uma **Issue** 😊
 ## 🗺️ Roteiro (próximas ideias)
 
 - [x] Importar planilhas `.xlsx` e `.csv`
+- [x] Gráficos no Calc (colunas, barras, linhas, área, pizza, rosca, dispersão, radar e versões 3D)
+- [x] Instalar como app (PWA) com ícone no celular e no desktop, de graça pelo GitHub Pages
 - [ ] Salvar nos formatos `.xlsx`/`.docx`/`.odt`/`.pptx` e importar `.docx`/`.odt`/`.pptx`
-- [ ] Instalar como app (PWA) com ícone na área de trabalho
-- [ ] Mais gráficos no Calc (pizza, linhas)
-- [ ] Recursos avançados do Calc (tabelas dinâmicas/pivot, mais tipos de gráfico, macros)
+- [ ] Recursos avançados do Calc (tabelas dinâmicas/pivot, gráficos exóticos como bolhas/superfície, macros)
 - [ ] Temas de slides prontos no Impress
-- [ ] Ícone e instaladores para Windows/Linux
+- [ ] Instaladores nativos (`.exe`/`.apk`) — hoje celular e desktop usam o app PWA pelo navegador
 
 ## 📄 Licença — grátis para todo mundo
 
